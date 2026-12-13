@@ -1,18 +1,18 @@
 <div align="center">
 
-# 中兴家用路由器
+# 中兴智能路由器
 
-**中兴家用路由器 · Home Assistant 深度集成**<br>
+**中兴智能路由器 · Home Assistant 深度集成**<br>
 **A first-class Home Assistant integration for ZTE home Wi-Fi routers**
 
 *本地优先 · 无云依赖 · 无 MQTT · 无需改固件*
 
-[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
+[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.10%2B-41BDF5.svg)](https://www.home-assistant.io/)
-[![Version](https://img.shields.io/github/v/release/MarcPolaris/ZTE-Home-Router)](https://github.com/MarcPolaris/ZTE-Home-Router/releases)
+[![Version](https://img.shields.io/github/v/release/MarcPolaris/ZTE-Smart-Router)](https://github.com/MarcPolaris/ZTE-Smart-Router/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
+[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
 
 **简体中文** | [English](README.en.md)
 </div>
@@ -20,7 +20,7 @@
 
 ---
 
-让一台中兴家用路由器在 Home Assistant 里成为功能完备的设备：每个连网终端变成跟踪实体，每个射频和 SSID 变成开关，WAN / Wi-Fi 健康状况变成传感器。全程走局域网，不经过云端，不搭 MQTT 桥，也不改路由器固件。
+让一台中兴智能路由器在 Home Assistant 里成为功能完备的设备：每个连网终端变成跟踪实体，每个射频和 SSID 变成开关，WAN / Wi-Fi 健康状况变成传感器。全程走局域网，不经过云端，不搭 MQTT 桥，也不改路由器固件。
 
 协议逆向自中兴 Vue Web 管理界面的 `?_type=...&_tag=...` 接口。已在 **ZTE 巡天 BE5100 Pro+（ZXSLC SR7110）** 和 **ZTE 晴天 BE5100 Pro+（ZXSLC SR7115）**、固件 **V1.0.0.4B8.8000**（Mesh 主机 + 从机）上实测通过。
 
@@ -82,11 +82,11 @@ flowchart LR
 | 晴天 BE5100 Pro+ | ZXSLC SR7115 | V1.0.0.4B8.8000 | — | ✅ |
 | 问天 BE6800 Pro+ | ZXSLC SR7310 | V1.0.0.4B8.8000 | — | ✅ |
 
-> 问天 BE6800 Pro+ 由用户通过 [issue #1](https://github.com/MarcPolaris/ZTE-Home-Router/issues/1) 反馈实测。
+> 问天 BE6800 Pro+ 由用户通过 [issue #1](https://github.com/MarcPolaris/ZTE-Smart-Router/issues/1) 反馈实测。
 
 **🧪 理论支持，待验证**：问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 巡天 AX3000 · 晴天 AX3000
 
-判断标准很简单：只要路由器管理页面是 Vue 架构、接口形如 `?_type=vueData|hiddenData|vuejsonData&_tag=...`，基本都能用（2022 年之后的 Wi-Fi 6 / Wi-Fi 7 机型大多如此）。部分功能会按机型自动降级——例如 MU-MIMO 开关只在路由器提供 Wi-Fi 7 高级特性接口时才创建。**测过能用欢迎[提 issue](https://github.com/MarcPolaris/ZTE-Home-Router/issues)告诉我型号，我把表补上。**
+判断标准很简单：只要路由器管理页面是 Vue 架构、接口形如 `?_type=vueData|hiddenData|vuejsonData&_tag=...`，基本都能用（2022 年之后的 Wi-Fi 6 / Wi-Fi 7 机型大多如此）。部分功能会按机型自动降级——例如 MU-MIMO 开关只在路由器提供 Wi-Fi 7 高级特性接口时才创建。**测过能用欢迎[提 issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues)告诉我型号，我把表补上。**
 
 ## 实体清单
 
@@ -141,12 +141,12 @@ flowchart LR
 
 **Marketplace（推荐）**
 
-[![在 Marketplace 中打开](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
+[![在 Marketplace 中打开](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
 
 Home Assistant 2026.11 起，HACS 已被内置的 **Marketplace（应用市场）** 取代。本仓库不在默认目录中，需要按链接添加：
 
 1. **设置 → Marketplace → 右上角「从链接添加」**。
-2. 粘贴 `https://github.com/MarcPolaris/ZTE-Home-Router`。内容类型会自动识别为**集成**；如果弹窗要求选择，请手动选「集成」。
+2. 粘贴 `https://github.com/MarcPolaris/ZTE-Smart-Router`。内容类型会自动识别为**集成**；如果弹窗要求选择，请手动选「集成」。
 3. 打开仓库页面，点 **安装**。
 4. 若 Home Assistant 提示需要重启，从「修复」里重启，再到**设置 → 设备与服务** 添加集成。
 
@@ -155,8 +155,8 @@ Home Assistant 2026.11 起，HACS 已被内置的 **Marketplace（应用市场�
 <details>
 <summary>Home Assistant 2026.10 及更早（HACS）</summary>
 
-1. HACS → 右上角 ⋮ → **自定义存储库** → 添加 `https://github.com/MarcPolaris/ZTE-Home-Router`，类别选**集成**。
-2. 搜索 **ZTE Home Router** 并安装。
+1. HACS → 右上角 ⋮ → **自定义存储库** → 添加 `https://github.com/MarcPolaris/ZTE-Smart-Router`，类别选**集成**。
+2. 搜索 **ZTE Smart Router** 并安装。
 3. 重启 Home Assistant。
 
 </details>
@@ -177,7 +177,7 @@ Marketplace 会为本仓库创建一个 update 实体，新版本出现在**设�
 
 ## 配置
 
-**设置 → 设备与服务 → 添加集成 → ZTE Home Router**
+**设置 → 设备与服务 → 添加集成 → ZTE Smart Router**
 
 | <div align="center">配置项</div> | <div align="center">默认值</div> | <div align="center">说明</div> |
 | :-- | :-- | :-- |
@@ -296,7 +296,7 @@ logger:
 ## 致谢与免责
 
 - 灵感来自 [juacas/zte_tracker](https://github.com/juacas/zte_tracker)（中兴路由器设备跟踪）。本项目最初只是想在其基础上补上 Wi-Fi 控制与 WAN 监控。
-- 感谢 [jero7me](https://github.com/jero7me) 及所有在 [issue](https://github.com/MarcPolaris/ZTE-Home-Router/issues) 里反馈实测机型的朋友——支持机型表就是靠大家补起来的。
+- 感谢 [jero7me](https://github.com/jero7me) 及所有在 [issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) 里反馈实测机型的朋友——支持机型表就是靠大家补起来的。
 - 5G CPE 用户请看 [Kajkac/ZTE-MC-Home-assistant-repo](https://github.com/Kajkac/ZTE-MC-Home-assistant-repo)。
 - 本项目为非官方项目，与中兴通讯无关，也未获其背书；商标归各自所有者所有，不提供官方支持。
 - 协议未公开，固件升级后可能失效；管理员会话抢占可能导致其他登录掉线，HA 与 Web 界面同时改设置也可能互相覆盖。请自行备份路由器配置，使用风险自负。

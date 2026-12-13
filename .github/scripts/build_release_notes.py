@@ -1,4 +1,4 @@
-"""Build the draft release body for ZTE-Home-Router.
+"""Build the draft release body for ZTE-Smart-Router.
 
 This repository intentionally keeps no CHANGELOG (the release page is the only
 place version notes live), so the Chinese section is a placeholder for the

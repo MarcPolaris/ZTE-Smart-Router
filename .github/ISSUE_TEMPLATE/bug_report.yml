@@ -28,7 +28,7 @@ body:
         How can this be reproduced?
         如何复现？
       placeholder: |
-        1. 打开「设置 → 设备与服务 → ZTE Home Router」
+        1. 打开「设置 → 设备与服务 → ZTE Smart Router」
         2. 点击 XXX 开关
         3. 观察 XXX 实体
     validations:
@@ -49,7 +49,7 @@ body:
     attributes:
       label: Integration version / 集成版本
       description: |
-        Settings → Devices & services → ZTE Home Router, or the `software_version` entity. 设置 → 设备与服务 → 集成页面，或集成里的「软件版本」传感器。
+        Settings → Devices & services → ZTE Smart Router, or the `software_version` entity. 设置 → 设备与服务 → 集成页面，或集成里的「软件版本」传感器。
       placeholder: "1.0.5"
     validations:
       required: true

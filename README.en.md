@@ -1,18 +1,18 @@
 <div align="center">
 
-# ZTE Home Router
+# ZTE Smart Router
 
 **A first-class Home Assistant integration for ZTE home Wi-Fi routers**<br>
-**中兴家用路由器 · Home Assistant 深度集成**
+**中兴智能路由器 · Home Assistant 深度集成**
 
 *Local-first · No cloud · No MQTT · No firmware modification*
 
-[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
+[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.10%2B-41BDF5.svg)](https://www.home-assistant.io/)
-[![Version](https://img.shields.io/github/v/release/MarcPolaris/ZTE-Home-Router)](https://github.com/MarcPolaris/ZTE-Home-Router/releases)
+[![Version](https://img.shields.io/github/v/release/MarcPolaris/ZTE-Smart-Router)](https://github.com/MarcPolaris/ZTE-Smart-Router/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
+[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
 
 English | [简体中文](README.md)
 </div>
@@ -82,11 +82,11 @@ flowchart LR
 | 晴天 BE5100 Pro+ | ZXSLC SR7115 | V1.0.0.4B8.8000 | — | ✅ |
 | 问天 BE6800 Pro+ | ZXSLC SR7310 | V1.0.0.4B8.8000 | — | ✅ |
 
-> 问天 BE6800 Pro+ was reported by a user in [issue #1](https://github.com/MarcPolaris/ZTE-Home-Router/issues/1).
+> 问天 BE6800 Pro+ was reported by a user in [issue #1](https://github.com/MarcPolaris/ZTE-Smart-Router/issues/1).
 
 **🧪 Expected to work** (community testing needed): 问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 巡天 AX3000 · 晴天 AX3000
 
-Any ZTE router whose web console speaks the same `?_type=vueData|hiddenData|vuejsonData&_tag=...` API (Vue-based admin page) should work — that covers most Wi-Fi 6/7 models from 2022 onwards. Some features degrade gracefully: the MU-MIMO switch only appears when the router exposes the Wi-Fi 7 special-features endpoint. If your model works, please [open an issue](https://github.com/MarcPolaris/ZTE-Home-Router/issues) and report it — the table grows from user reports.
+Any ZTE router whose web console speaks the same `?_type=vueData|hiddenData|vuejsonData&_tag=...` API (Vue-based admin page) should work — that covers most Wi-Fi 6/7 models from 2022 onwards. Some features degrade gracefully: the MU-MIMO switch only appears when the router exposes the Wi-Fi 7 special-features endpoint. If your model works, please [open an issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) and report it — the table grows from user reports.
 
 ## Entities
 
@@ -141,12 +141,12 @@ Any ZTE router whose web console speaks the same `?_type=vueData|hiddenData|vuej
 
 **Marketplace (recommended)**
 
-[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
+[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
 
 Home Assistant 2026.11 replaced HACS with the built-in **Marketplace**. This repository is not in the default catalog, so add it by link:
 
 1. **Settings → Marketplace → Add from link** (top right).
-2. Paste `https://github.com/MarcPolaris/ZTE-Home-Router`. The content type is detected as **Integration**; pick it manually if the dialog asks.
+2. Paste `https://github.com/MarcPolaris/ZTE-Smart-Router`. The content type is detected as **Integration**; pick it manually if the dialog asks.
 3. Open the repository and select **Install**.
 4. If Home Assistant asks for a restart, restart from the repair, then add the integration under **Settings → Devices & services**.
 
@@ -155,8 +155,8 @@ Already on HACS? Nothing to do - HACS content and custom repositories are migrat
 <details>
 <summary>Home Assistant 2026.10 and older (HACS)</summary>
 
-1. HACS → ⋮ → **Custom repositories** → add `https://github.com/MarcPolaris/ZTE-Home-Router`, category **Integration**.
-2. Search for **ZTE Home Router** and install it.
+1. HACS → ⋮ → **Custom repositories** → add `https://github.com/MarcPolaris/ZTE-Smart-Router`, category **Integration**.
+2. Search for **ZTE Smart Router** and install it.
 3. Restart Home Assistant.
 
 </details>
@@ -177,7 +177,7 @@ Open the repository page in the Marketplace, select the three-dot menu → **Uni
 
 ## Configuration
 
-**Settings → Devices & Services → Add Integration → ZTE Home Router**
+**Settings → Devices & Services → Add Integration → ZTE Smart Router**
 
 | <div align="center">Option</div> | <div align="center">Default</div> | <div align="center">Description</div> |
 | :-- | :-- | :-- |
@@ -296,7 +296,7 @@ logger:
 ## Credits & disclaimer
 
 - Inspired by [juacas/zte_tracker](https://github.com/juacas/zte_tracker) (device tracking for ZTE routers). This project started when I wanted Wi-Fi control and WAN monitoring on top of tracking.
-- Thanks to [jero7me](https://github.com/jero7me) and everyone who reported tested models in [issues](https://github.com/MarcPolaris/ZTE-Home-Router/issues) — the supported-model table is built from your reports.
+- Thanks to [jero7me](https://github.com/jero7me) and everyone who reported tested models in [issues](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) — the supported-model table is built from your reports.
 - 5G CPE owners: see [Kajkac/ZTE-MC-Home-assistant-repo](https://github.com/Kajkac/ZTE-MC-Home-assistant-repo).
 - Unofficial and not affiliated with or endorsed by ZTE; trademarks belong to their respective owners. No official support is provided.
 - The protocol is undocumented and may break after a firmware update. Admin session preemption can sign out other sessions, and writing settings from HA and the web console at the same time can overwrite each other — keep a configuration backup and use at your own risk.

@@ -1,6 +1,6 @@
 {
   "domain": "zte_home_router",
-  "name": "ZTE Home Router",
+  "name": "ZTE Smart Router",
   "categories": [
     "hubs_protocols"
   ],
@@ -8,12 +8,12 @@
     "@MarcPolaris"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/MarcPolaris/ZTE-Home-Router",
+  "documentation": "https://github.com/MarcPolaris/ZTE-Smart-Router",
   "integration_type": "hub",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/MarcPolaris/ZTE-Home-Router/issues",
+  "issue_tracker": "https://github.com/MarcPolaris/ZTE-Smart-Router/issues",
   "loggers": [
     "zte_home_router"
   ],
-  "version": "2.0.1"
+  "version": "2.0.0"
 }

@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "ZTE Home Router",
+        "title": "ZTE Smart Router",
         "description": "Set up your ZTE router. Credentials are the same as the router web console. Leave the device name empty to use the router model and IP.",
         "data": {
           "host": "Host",
@@ -33,7 +33,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "ZTE Home Router options",
+        "title": "ZTE Smart Router options",
         "data": {
           "scan_interval": "State polling interval (seconds)",
           "name": "Device name",

@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "中兴家用路由器",
+        "title": "中兴智能路由器",
         "description": "配置你的中兴路由器。账号密码与路由器 Web 管理界面一致。设备名称留空则自动使用型号和 IP。",
         "data": {
           "host": "主机地址",
@@ -33,7 +33,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "中兴家用路由器选项",
+        "title": "中兴智能路由器选项",
         "data": {
           "scan_interval": "状态轮询间隔（秒）",
           "name": "设备名称",
