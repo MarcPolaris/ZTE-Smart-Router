@@ -7,12 +7,12 @@
 
 *本地优先 · 无云依赖 · 无 MQTT · 无需改固件*
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.10%2B-41BDF5.svg)](https://www.home-assistant.io/)
 [![Version](https://img.shields.io/github/v/release/MarcPolaris/ZTE-Home-Router)](https://github.com/MarcPolaris/ZTE-Home-Router/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
+[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
 
 **简体中文** | [English](README.en.md)
 </div>
@@ -32,7 +32,7 @@
 | [架构](#架构) | 从路由器接口到 HA 实体的数据流 |
 | [亮点](#亮点) | 这个集成能做什么 |
 | [实体清单](#实体清单) | 13 开关 · 57 传感器 · 1 按钮 · 每终端跟踪实体 |
-| [安装](#安装) | HACS 或手动安装 |
+| [安装](#安装) | Marketplace 或手动安装 |
 | [配置](#配置) | 连接参数与轮询间隔 |
 | [自动化示例](#自动化示例) | 开箱即用的 YAML 片段 |
 | [工作原理与注意事项](#工作原理与注意事项) | 会话抢占、表单提交等内部机制 |
@@ -139,19 +139,41 @@ flowchart LR
 
 ## 安装
 
-**HACS（推荐）**
+**Marketplace（推荐）**
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
+[![在 Marketplace 中打开](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Home-Router&category=integration)
 
-1. HACS → 右上角 ⋮ → **自定义存储库** → 填入 `https://github.com/MarcPolaris/ZTE-Home-Router`，类别选 **集成**。
+Home Assistant 2026.11 起，HACS 已被内置的 **Marketplace（应用市场）** 取代。本仓库不在默认目录中，需要按链接添加：
+
+1. **设置 → Marketplace → 右上角「从链接添加」**。
+2. 粘贴 `https://github.com/MarcPolaris/ZTE-Home-Router`。内容类型会自动识别为**集成**；如果弹窗要求选择，请手动选「集成」。
+3. 打开仓库页面，点 **安装**。
+4. 若 Home Assistant 提示需要重启，从「修复」里重启，再到**设置 → 设备与服务** 添加集成。
+
+从 HACS 升级过来的用户无需任何操作——升级到 2026.11 或更新版本时，已安装内容和自定义仓库会自动迁移。
+
+<details>
+<summary>Home Assistant 2026.10 及更早（HACS）</summary>
+
+1. HACS → 右上角 ⋮ → **自定义存储库** → 添加 `https://github.com/MarcPolaris/ZTE-Home-Router`，类别选**集成**。
 2. 搜索 **ZTE Home Router** 并安装。
 3. 重启 Home Assistant。
 
+</details>
+
 **手动安装**
 
-将 `custom_components/zte_home_router` 复制到 HA 的 `config/custom_components/` 目录并重启。
+将 `custom_components/zte_home_router` 复制到 HA 的 `config/custom_components/` 目录并重启。手动安装不会收到更新通知。
 
 > **从 v1.x 升级（破坏性变更）**：集成标识由 `zte_router_hass` 改为 `zte_home_router`。v1.x 的配置条目和实体不会自动迁移——请先删除旧版集成，安装 v2.0.0 后重新添加路由器。引用旧实体的自动化、区域、设备名需要重新指向。日志标签变为 `zte_home_router`。
+
+#### 更新
+
+Marketplace 会为本仓库创建一个 update 实体，新版本出现在**设置 → 更新**中并附带发布说明；更新集成后需重启 Home Assistant 生效。
+
+#### 卸载
+
+在 Marketplace 打开本仓库页面，右上角三点菜单 → **卸载**。若集成仍在配置中，先在 **设置 → 设备与服务**中删除该条目，或直接选「删除并卸载」。
 
 ## 配置
 
