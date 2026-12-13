@@ -674,6 +674,28 @@ class ZTERouterClient:
                 }
         return system
 
+    def get_led_state(self) -> dict[str, Any]:
+        """Return the LED indicator mode and its configured time window.
+
+        ``LedSchedule`` is a three-state value on ZTE firmware:
+        ``1`` = LED on, ``0`` = LED off, ``2`` = scheduled (uses the
+        open/close minute window). The web UI exposes exactly these three
+        choices; a plain on/off switch would silently destroy a schedule.
+        """
+        self._ensure_login()
+        state: dict[str, Any] = {"mode": "", "open_min": 0, "close_min": 0}
+        try:
+            data = self._get(TAG_LED, rtype=T_HIDDEN)
+        except (ZTEConnectionError, ZTECommandError):
+            return state
+        for instance in data.get("instances", []):
+            if "LedSchedule" in instance:
+                state["mode"] = str(instance.get("LedSchedule", ""))
+                state["open_min"] = self._to_int(instance.get("LedOpenTime"), 0)
+                state["close_min"] = self._to_int(instance.get("LedCloseTime"), 0)
+                break
+        return state
+
     def get_lan_devices(self) -> list[dict[str, Any]]:
         self._ensure_login()
         data = self._get(TAG_LAN_DEVICES)
@@ -1070,6 +1092,7 @@ class ZTERouterClient:
             "wifi": self.get_wifi_status,
             "guest_wifi": self.get_guest_wifi_status,
             "wifi_compat": self.get_wifi_compat,
+            "led": self.get_led_state,
             "clients": self.get_client_details,
             "summary": self.get_router_summary,
         }
@@ -1127,6 +1150,26 @@ class ZTERouterClient:
     # ------------------------------------------------------------------
     # control APIs
     # ------------------------------------------------------------------
+    def set_led_schedule(
+        self, mode: int, open_min: int | None = None, close_min: int | None = None
+    ) -> None:
+        """Set the LED indicator mode (1=on, 0=off, 2=scheduled).
+
+        The router page submits all three fields at once. When a time window
+        is omitted the current one is read first and preserved, so switching
+        between on/off/scheduled never wipes an existing schedule.
+        """
+        self._ensure_login()
+        current = self.get_led_state()
+        form = {
+            "LedSchedule": str(mode),
+            "LedOpenTime": str(current["open_min"] if open_min is None else open_min),
+            "LedCloseTime": str(current["close_min"] if close_min is None else close_min),
+            "IF_ACTION": "Apply",
+            "_InstID": "IGD",
+        }
+        self._post(TAG_LED, form, rtype=T_HIDDEN)
+
     def set_main_wifi(self, **overrides: Any) -> None:
         """Apply the main WiFi form (2.4G + 5G bands).
 

@@ -261,6 +261,16 @@
       "reboot": {
         "name": "Reboot"
       }
+    },
+    "select": {
+      "led_mode": {
+        "name": "LED indicator",
+        "state": {
+          "on": "On",
+          "off": "Off",
+          "timer": "Scheduled"
+        }
+      }
     }
   }
 }
