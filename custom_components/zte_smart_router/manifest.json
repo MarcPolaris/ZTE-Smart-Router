@@ -1,5 +1,5 @@
 {
-  "domain": "zte_home_router",
+  "domain": "zte_smart_router",
   "name": "ZTE Smart Router",
   "categories": [
     "hubs_protocols"
@@ -13,7 +13,7 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/MarcPolaris/ZTE-Smart-Router/issues",
   "loggers": [
-    "zte_home_router"
+    "zte_smart_router"
   ],
   "version": "2.0.0"
 }

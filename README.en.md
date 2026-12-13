@@ -163,17 +163,9 @@ Already on HACS? Nothing to do - HACS content and custom repositories are migrat
 
 **Manual**
 
-Copy `custom_components/zte_home_router` into your HA `config/custom_components/` directory and restart. A manual install gets no update notifications.
+Copy `custom_components/zte_smart_router` into your HA `config/custom_components/` directory and restart. A manual install gets no update notifications.
 
-> **Upgrading from v1.x (breaking change):** the integration identifier changed from `zte_router_hass` to `zte_home_router`. Existing v1.x config entries and entities will not carry over - remove the old integration (v1.x), install v2.0.0, then re-add your routers. Device names, areas and automations referencing the old entities need to be re-pointed. Log entries are now tagged `zte_home_router`.
-
-#### Updating
-
-The Marketplace creates an update entity for this repository. New versions show up under **Settings → Updates** together with their release notes; after updating an integration, restart Home Assistant to apply it.
-
-#### Removing
-
-Open the repository page in the Marketplace, select the three-dot menu → **Uninstall**. If the integration is still configured, remove its entry under **Settings → Devices & services** first, or use **Delete and uninstall**.
+> **Upgrading from the previous version (breaking change):** the integration identifier changed from `zte_home_router` to `zte_smart_router`. Existing config entries and entities will not carry over — remove the old integration, install v2.0.0, then re-add your routers. Device names, areas and automations referencing the old entities need to be re-pointed. Log entries are now tagged `zte_smart_router`.
 
 ## Configuration
 
@@ -290,7 +282,7 @@ script:
 ```yaml
 logger:
   logs:
-    custom_components.zte_home_router: debug
+    custom_components.zte_smart_router: debug
 ```
 
 ## Credits & disclaimer
