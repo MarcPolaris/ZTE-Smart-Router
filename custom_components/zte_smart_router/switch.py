@@ -17,7 +17,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN, KEY_MUMIMO
 from .coordinator import ZTEDataUpdateCoordinator
 from .entity import ZTEEntity, build_device_info, dig
-from .zte_client import ZTECommandError
+from .zte_client import ZTECommandError, ZTEConnectionError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -167,7 +167,7 @@ async def async_setup_entry(
 ) -> None:
     coordinator: ZTEDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        [ZTEPauseSwitch(coordinator)]
+        [ZTEPauseSwitch(coordinator), ZTELedSwitch(coordinator)]
         + [ZTESwitch(coordinator, desc) for desc in SWITCHES]
     )
 
@@ -338,3 +338,58 @@ class ZTESwitch(ZTEEntity, SwitchEntity):
             self._optimistic = None
             self.async_write_ha_state()
             raise
+
+
+class ZTELedSwitch(ZTEEntity, SwitchEntity):
+    """On/off switch for the router LED indicator.
+
+    The underlying ``LedSchedule`` field is actually three-state on ZTE
+    firmware (1=on / 0=off / 2=scheduled); a plain switch simply writes 1/0
+    and the client keeps the configured time window untouched.
+    """
+
+    _attr_icon = "mdi:led-on"
+    _attr_translation_key = "led"
+
+    def __init__(self, coordinator: ZTEDataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{self._attr_unique_id_base}_led"
+        self._optimistic: bool | None = None
+        self._optimistic_deadline = 0.0
+
+    @property
+    def suggested_object_id(self) -> str | None:
+        """Stable, language independent entity_id (switch.<device>_led)."""
+        return "led"
+
+    @property
+    def is_on(self) -> bool:
+        if self._optimistic is not None:
+            return self._optimistic
+        return dig(self.coordinator.data, "led", "mode", default="") == "1"
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._set_led(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._set_led(False)
+
+    async def _set_led(self, on: bool) -> None:
+        self._optimistic = on
+        self._optimistic_deadline = time.monotonic() + 15
+        self.async_write_ha_state()
+        try:
+            async with self.coordinator.apply_lock:
+                await self.hass.async_add_executor_job(
+                    self.coordinator.client.set_led_schedule, 1 if on else 0
+                )
+        except (ZTECommandError, ZTEConnectionError) as err:
+            self._optimistic = None
+            self.async_write_ha_state()
+            raise HomeAssistantError(str(err)) from err
+        await self.coordinator.async_request_refresh()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._optimistic = None
+        super()._handle_coordinator_update()

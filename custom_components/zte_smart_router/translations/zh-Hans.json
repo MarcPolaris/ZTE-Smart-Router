@@ -255,21 +255,14 @@
       },
       "wifi5_compat_5g": {
         "name": "Wi-Fi 5 兼容网络 5GHz"
+      },
+      "led": {
+        "name": "指示灯"
       }
     },
     "button": {
       "reboot": {
         "name": "重启路由器"
-      }
-    },
-    "select": {
-      "led_mode": {
-        "name": "指示灯",
-        "state": {
-          "on": "开启",
-          "off": "关闭",
-          "timer": "定时"
-        }
       }
     }
   }

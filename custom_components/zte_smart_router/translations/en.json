@@ -255,21 +255,14 @@
       },
       "wifi5_compat_5g": {
         "name": "Wi-Fi 5 compatibility network 5GHz"
+      },
+      "led": {
+        "name": "LED indicator"
       }
     },
     "button": {
       "reboot": {
         "name": "Reboot"
-      }
-    },
-    "select": {
-      "led_mode": {
-        "name": "LED indicator",
-        "state": {
-          "on": "On",
-          "off": "Off",
-          "timer": "Scheduled"
-        }
       }
     }
   }
