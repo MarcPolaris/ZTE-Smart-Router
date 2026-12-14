@@ -15,9 +15,11 @@ DEFAULT_PASSWORD = "admin"
 
 CONF_SCAN_INTERVAL = "scan_interval"
 CONF_FULL_INTERVAL = "full_interval"
-# Fast endpoints (WiFi/WAN/system status) are polled at this interval so state
-# changes made elsewhere (router web UI, ZTE app) show up within seconds.
-DEFAULT_SCAN_INTERVAL = 5
+# Fast endpoints (WiFi/WAN/system status) are polled at this interval.
+# Kept at 30s on purpose: the router only allows one admin session, so every
+# poll competes with the web UI and the mobile app. A tight interval is what
+# makes the integration kick the user out of the router console.
+DEFAULT_SCAN_INTERVAL = 30
 MIN_SCAN_INTERVAL = 3
 MAX_SCAN_INTERVAL = 600
 
