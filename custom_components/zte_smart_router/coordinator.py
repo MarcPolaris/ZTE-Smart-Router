@@ -46,6 +46,9 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.client = client
         self.entry = entry
         self._cycle = 0
+        # MAC -> device lookup, rebuilt on each poll. Tracker entities query
+        # this instead of linearly scanning the whole LAN list per property.
+        self._lan_index: dict[str, dict[str, Any]] = {}
         # one WiFi write at a time for the whole integration: every switch
         # re-submits a full form, so two switches toggled at once (UI or
         # automation) would build their form from the same stale snapshot
@@ -84,16 +87,25 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 slow = await self.hass.async_add_executor_job(self.client.poll_all)
                 data = dict(self.data or {})
                 data.update(slow)
+                self._rebuild_lan_index(data)
                 return data
             fast = await self.hass.async_add_executor_job(self.client.poll_fast)
             data = dict(self.data or {})
             data.update(fast)
+            self._rebuild_lan_index(data)
             return data
         except ZTEAuthError as err:
             # surface the reauth flow instead of a plain update failure
             raise ConfigEntryAuthFailed(f"Authentication error: {err}") from err
         except (ZTEConnectionError, ZTECommandError) as err:
             raise UpdateFailed(f"Error communicating with router: {err}") from err
+
+    def _rebuild_lan_index(self, data: dict[str, Any]) -> None:
+        self._lan_index = {
+            dev["mac"]: dev
+            for dev in (data.get(KEY_LAN_DEVICES) or [])
+            if isinstance(dev, dict) and dev.get("mac")
+        }
 
     @property
     def device_info_state(self) -> dict[str, Any]:
@@ -102,6 +114,10 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @property
     def lan_devices(self) -> list[dict[str, Any]]:
         return (self.data or {}).get(KEY_LAN_DEVICES, []) or []
+
+    def lan_device(self, mac: str) -> dict[str, Any] | None:
+        """O(1) lookup of a LAN device by MAC."""
+        return self._lan_index.get(mac)
 
     # ------------------------------------------------------------------
     # pause / resume polling (mirrors zte_tracker's pause switch)

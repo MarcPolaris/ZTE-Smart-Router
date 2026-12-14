@@ -391,7 +391,13 @@ class ZTELedSwitch(ZTEEntity, SwitchEntity):
 
     @callback
     def _handle_coordinator_update(self) -> None:
-        self._optimistic = None
+        # Keep the optimistic value until the router actually reports it (or
+        # the deadline passes), otherwise a fast poll with a stale snapshot
+        # makes the switch flicker back to the old state.
+        if self._optimistic is not None:
+            actual = dig(self.coordinator.data, "led", "mode", default="") == "1"
+            if actual == self._optimistic or time.monotonic() >= self._optimistic_deadline:
+                self._optimistic = None
         super()._handle_coordinator_update()
 
 
@@ -405,6 +411,7 @@ class ZTEUpnpSwitch(ZTEEntity, SwitchEntity):
         super().__init__(coordinator)
         self._attr_unique_id = f"{self._attr_unique_id_base}_upnp"
         self._optimistic: bool | None = None
+        self._optimistic_deadline = 0.0
 
     @property
     def suggested_object_id(self) -> str | None:
@@ -425,6 +432,7 @@ class ZTEUpnpSwitch(ZTEEntity, SwitchEntity):
 
     async def _set_upnp(self, on: bool) -> None:
         self._optimistic = on
+        self._optimistic_deadline = time.monotonic() + 15
         self.async_write_ha_state()
         try:
             async with self.coordinator.apply_lock:
@@ -439,5 +447,10 @@ class ZTEUpnpSwitch(ZTEEntity, SwitchEntity):
 
     @callback
     def _handle_coordinator_update(self) -> None:
-        self._optimistic = None
+        # Same deadline guard as the other switches: don't drop the optimistic
+        # value until the router's own data confirms it or the deadline lapses.
+        if self._optimistic is not None:
+            actual = bool((self.coordinator.data or {}).get("upnp", False))
+            if actual == self._optimistic or time.monotonic() >= self._optimistic_deadline:
+                self._optimistic = None
         super()._handle_coordinator_update()

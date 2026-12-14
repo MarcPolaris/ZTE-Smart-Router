@@ -144,8 +144,10 @@ SENSORS: tuple[ZTESensorDescription, ...] = (
     ZTESensorDescription(
         key="led",
         translation_key="led",
+        # read the fast-poll `led` snapshot, the same source as the LED switch,
+        # so the sensor and switch can never disagree for a whole slow cycle
         value_fn=lambda d: (
-            "on" if dig(d, "system", "led", "schedule_enabled") else "off"
+            "on" if dig(d, "led", "mode", default="") == "1" else "off"
         ),
     ),
     ZTESensorDescription(

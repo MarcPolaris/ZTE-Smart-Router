@@ -113,10 +113,9 @@ class ZTEDeviceTracker(CoordinatorEntity[ZTEDataUpdateCoordinator], ScannerEntit
         self._update_from_device(device)
 
     def _current_device(self) -> dict[str, Any] | None:
-        for device in self.coordinator.lan_devices:
-            if device.get("mac") == self._mac:
-                return device
-        return None
+        # O(1) lookup via the coordinator's per-poll MAC index instead of
+        # rescanning the whole LAN list for every property read.
+        return self.coordinator.lan_device(self._mac)
 
     def _update_from_device(self, device: dict[str, Any]) -> None:
         # display name chain: DevName (web/app alias, survives offline)

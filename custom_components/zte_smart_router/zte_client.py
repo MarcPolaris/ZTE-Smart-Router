@@ -685,10 +685,10 @@ class ZTERouterClient:
         """
         self._ensure_login()
         state: dict[str, Any] = {"mode": "", "open_min": 0, "close_min": 0}
-        try:
-            data = self._get(TAG_LED, rtype=T_HIDDEN)
-        except (ZTEConnectionError, ZTECommandError):
-            return state
+        # Do not swallow transport errors: the fast poll must skip this key on
+        # failure so the coordinator keeps the last good state. Returning a
+        # default here would be merged in and flip the LED switch to "off".
+        data = self._get(TAG_LED, rtype=T_HIDDEN)
         for instance in data.get("instances", []):
             if "LedSchedule" in instance:
                 state["mode"] = str(instance.get("LedSchedule", ""))
@@ -700,10 +700,10 @@ class ZTERouterClient:
     def get_upnp_state(self) -> bool:
         """Return whether the router's UPnP IGD is enabled."""
         self._ensure_login()
-        try:
-            data = self._get(TAG_UPNP, rtype=T_HIDDEN)
-        except (ZTEConnectionError, ZTECommandError):
-            return False
+        # Transport errors must propagate so the fast poll skips this key and
+        # the coordinator keeps the last known value; returning False here
+        # would be merged in and silently turn the UPnP switch "off".
+        data = self._get(TAG_UPNP, rtype=T_HIDDEN)
         for instance in data.get("instances", []):
             if "EnableUPnPIGD" in instance:
                 return str(instance.get("EnableUPnPIGD", "0")) == "1"
@@ -1107,7 +1107,9 @@ class ZTERouterClient:
             "wifi_compat": self.get_wifi_compat,
             "led": self.get_led_state,
             "upnp": self.get_upnp_state,
-            "clients": self.get_client_details,
+            # WAN live rates need fast refresh; per-client details (alias,
+            # IPv6, live rates) change slowly and cost an extra request every
+            # cycle, so they are read on the slow tier instead.
             "summary": self.get_router_summary,
         }
         for key, reader in readers.items():
@@ -1132,6 +1134,7 @@ class ZTERouterClient:
             "guest_wifi": self.get_guest_wifi_status,
             "wifi_compat": self.get_wifi_compat,
             "system": self.get_system_settings,
+            "clients": self.get_client_details,
             "wifi_radio": self.get_wifi_radio,
             "wifi_timer": self.get_wifi_timer,
             "lan_devices": self.get_lan_devices,

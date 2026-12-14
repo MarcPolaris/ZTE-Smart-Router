@@ -39,15 +39,17 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 
 async def validate_input(hass, data):
     """Validate credentials by performing a login."""
-    client = ZTERouterClient(
-        host=data[CONF_HOST],
-        username=data[CONF_USERNAME],
-        password=data[CONF_PASSWORD],
-    )
+    client = None
     try:
+        client = ZTERouterClient(
+            host=data[CONF_HOST],
+            username=data[CONF_USERNAME],
+            password=data[CONF_PASSWORD],
+        )
         info = await hass.async_add_executor_job(client.get_device_info)
     finally:
-        await hass.async_add_executor_job(client.close)
+        if client is not None:
+            await hass.async_add_executor_job(client.close)
     return {
         "serial_number": info.get("serial_number") or data[CONF_HOST],
         "model": info.get("model") or "ZTE Router",
