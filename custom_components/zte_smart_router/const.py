@@ -19,7 +19,7 @@ CONF_FULL_INTERVAL = "full_interval"
 # Kept at 30s on purpose: the router only allows one admin session, so every
 # poll competes with the web UI and the mobile app. A tight interval is what
 # makes the integration kick the user out of the router console.
-DEFAULT_SCAN_INTERVAL = 30
+DEFAULT_SCAN_INTERVAL = 5
 MIN_SCAN_INTERVAL = 3
 MAX_SCAN_INTERVAL = 600
 
