@@ -32,7 +32,7 @@ The protocol was reverse-engineered from the ZTE Vue web console (`?_type=...&_t
 | [Supported models](#supported-models) | Verified hardware and how to test your own |
 | [Architecture](#architecture) | Data flow from the router API to HA entities |
 | [Highlights](#highlights) | What the integration can do |
-| [Entities](#entities) | 13 switches · 57 sensors · 1 button · per-client trackers |
+| [Entities](#entities) | 14 switches · 57 sensors · 1 button · per-client trackers |
 | [Installation](#installation) | Marketplace or manual install |
 | [Configuration](#configuration) | Connection settings and polling intervals |
 | [Automation examples](#automation-examples) | Ready-to-use YAML snippets |
@@ -46,7 +46,7 @@ flowchart LR
     R["ZTE router<br/>Vue web API"] -->|"login · CSRF · preempt"| C["zte_client.py"]
     C -->|"5 s status · 30 s full"| D["DataUpdateCoordinator"]
     D --> S["57 sensors"]
-    D --> W["13 switches"]
+    D --> W["14 switches"]
     D --> T["device trackers"]
     D --> B["1 button"]
     S --> HA["Home Assistant"]
@@ -90,7 +90,7 @@ Any ZTE router whose web console speaks the same `?_type=vueData|hiddenData|vuej
 
 ## Entities
 
-### Switches (13)
+### Switches (14)
 
 | <div align="center">Switch</div> | <div align="center">Underlying field</div> | <div align="center">Notes</div> |
 | :-- | :-- | :-- |
@@ -102,6 +102,7 @@ Any ZTE router whose web console speaks the same `?_type=vueData|hiddenData|vuej
 | Wi-Fi 5 compatibility network | `ForceWiFi` | Master switch of the compatibility network |
 | Wi-Fi 5 compatibility network 2.4GHz / 5GHz | `AP3` / `AP7` `Enable` | Per-band switches, independent of the master switch |
 | MU-MIMO | Wi-Fi 7 special features | Created only when the endpoint exists |
+| LED indicator | `LedSchedule` | Turns the router LED on/off immediately; leaves the scheduled window on the router untouched |
 | Pause polling | local only | Stops all polling; entities freeze at their last state |
 
 > **How the compatibility network behaves.** On the router page there is one master switch and two band switches, all independent. A firmware quirk: after the master switch is turned off, both band switches stay "on" internally (the SSIDs are simply not broadcast), and turning the master back on restores them. To avoid a misleading "master off, bands still on" state, the two band switches in Home Assistant show the **effective** state (`master on AND band on`): with the master off they read *off*, and turning either band on automatically turns the master on. Turning the master on while both bands are off turns both bands on.
@@ -165,7 +166,11 @@ Already on HACS? Nothing to do - HACS content and custom repositories are migrat
 
 Copy `custom_components/zte_smart_router` into your HA `config/custom_components/` directory and restart. A manual install gets no update notifications.
 
-> **Upgrading from the previous version (breaking change):** the integration identifier changed from `zte_home_router` to `zte_smart_router`. Existing config entries and entities will not carry over — remove the old integration, install v2.0.0, then re-add your routers. Device names, areas and automations referencing the old entities need to be re-pointed. Log entries are now tagged `zte_smart_router`.
+> **Upgrading from an older version (breaking change):** the integration identifier is now `zte_smart_router`. Existing config entries and entities **do not migrate**; remove the old integration and re-add your routers, then re-point automations, areas and device names:
+> - Withdrawn old v2.0.0 / v2.0.1 (integration "ZTE Home Router", domain `zte_home_router`): manual installs must also delete `custom_components/zte_home_router` first, so the two integrations don't poll the router at once and preempt its admin session
+> - v1.x or earlier (domain `zte_router_hass`): manual installs delete `custom_components/zte_router_hass`
+>
+> Upgrading from the current repository's v2.0.0/v2.0.1 needs no changes beyond a restart. Log entries use the `zte_smart_router` tag.
 
 ## Configuration
 
