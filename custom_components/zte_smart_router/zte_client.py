@@ -86,6 +86,7 @@ TAG_WIFI_MAIN = "wifi_advancedssid_data"
 TAG_WIFI_GUEST = "advanced_separated_data"
 TAG_WIFI7_SPECIAL = "wifi7_special_data"
 TAG_LED = "vue_managdiagLed_data"
+TAG_UPNP = "vue_localnet_upnp_data"
 TAG_RESTART_CFG = "smart_restart_data"
 TAG_LAN_DEVICES = "localnet_lan_info_lua"
 TAG_TOPO = "vue_topo_data"
@@ -696,6 +697,18 @@ class ZTERouterClient:
                 break
         return state
 
+    def get_upnp_state(self) -> bool:
+        """Return whether the router's UPnP IGD is enabled."""
+        self._ensure_login()
+        try:
+            data = self._get(TAG_UPNP, rtype=T_HIDDEN)
+        except (ZTEConnectionError, ZTECommandError):
+            return False
+        for instance in data.get("instances", []):
+            if "EnableUPnPIGD" in instance:
+                return str(instance.get("EnableUPnPIGD", "0")) == "1"
+        return False
+
     def get_lan_devices(self) -> list[dict[str, Any]]:
         self._ensure_login()
         data = self._get(TAG_LAN_DEVICES)
@@ -1093,6 +1106,7 @@ class ZTERouterClient:
             "guest_wifi": self.get_guest_wifi_status,
             "wifi_compat": self.get_wifi_compat,
             "led": self.get_led_state,
+            "upnp": self.get_upnp_state,
             "clients": self.get_client_details,
             "summary": self.get_router_summary,
         }
@@ -1169,6 +1183,20 @@ class ZTERouterClient:
             "_InstID": "IGD",
         }
         self._post(TAG_LED, form, rtype=T_HIDDEN)
+
+    def set_upnp(self, enabled: bool) -> None:
+        """Enable/disable the router's UPnP IGD.
+
+        Single-field write (``EnableUPnPIGD`` + ``IF_ACTION=Apply``), no
+        other configuration is submitted, so enabling or disabling UPnP
+        never touches port mappings or any other setting.
+        """
+        self._ensure_login()
+        form = {
+            "EnableUPnPIGD": "1" if enabled else "0",
+            "IF_ACTION": "Apply",
+        }
+        self._post(TAG_UPNP, form, rtype=T_HIDDEN)
 
     def set_main_wifi(self, **overrides: Any) -> None:
         """Apply the main WiFi form (2.4G + 5G bands).

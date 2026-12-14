@@ -258,6 +258,9 @@
       },
       "led": {
         "name": "指示灯"
+      },
+      "upnp": {
+        "name": "UPnP"
       }
     },
     "button": {

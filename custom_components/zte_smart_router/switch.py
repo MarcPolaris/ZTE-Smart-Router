@@ -167,7 +167,7 @@ async def async_setup_entry(
 ) -> None:
     coordinator: ZTEDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        [ZTEPauseSwitch(coordinator), ZTELedSwitch(coordinator)]
+        [ZTEPauseSwitch(coordinator), ZTELedSwitch(coordinator), ZTEUpnpSwitch(coordinator)]
         + [ZTESwitch(coordinator, desc) for desc in SWITCHES]
     )
 
@@ -382,6 +382,54 @@ class ZTELedSwitch(ZTEEntity, SwitchEntity):
             async with self.coordinator.apply_lock:
                 await self.hass.async_add_executor_job(
                     self.coordinator.client.set_led_schedule, 1 if on else 0
+                )
+        except (ZTECommandError, ZTEConnectionError) as err:
+            self._optimistic = None
+            self.async_write_ha_state()
+            raise HomeAssistantError(str(err)) from err
+        await self.coordinator.async_request_refresh()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._optimistic = None
+        super()._handle_coordinator_update()
+
+
+class ZTEUpnpSwitch(ZTEEntity, SwitchEntity):
+    """On/off switch for the router's UPnP IGD."""
+
+    _attr_icon = "mdi:network"
+    _attr_translation_key = "upnp"
+
+    def __init__(self, coordinator: ZTEDataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{self._attr_unique_id_base}_upnp"
+        self._optimistic: bool | None = None
+
+    @property
+    def suggested_object_id(self) -> str | None:
+        """Stable, language independent entity_id (switch.<device>_upnp)."""
+        return "upnp"
+
+    @property
+    def is_on(self) -> bool:
+        if self._optimistic is not None:
+            return self._optimistic
+        return bool(self.coordinator.data.get("upnp", False))
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._set_upnp(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._set_upnp(False)
+
+    async def _set_upnp(self, on: bool) -> None:
+        self._optimistic = on
+        self.async_write_ha_state()
+        try:
+            async with self.coordinator.apply_lock:
+                await self.hass.async_add_executor_job(
+                    self.coordinator.client.set_upnp, on
                 )
         except (ZTECommandError, ZTEConnectionError) as err:
             self._optimistic = None

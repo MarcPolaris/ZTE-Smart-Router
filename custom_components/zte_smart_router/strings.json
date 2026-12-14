@@ -258,6 +258,9 @@
       },
       "led": {
         "name": "LED indicator"
+      },
+      "upnp": {
+        "name": "UPnP"
       }
     },
     "button": {
