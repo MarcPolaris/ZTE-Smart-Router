@@ -2,7 +2,7 @@
   "domain": "zte_smart_router",
   "name": "ZTE Smart Router",
   "categories": [
-    "hubs_protocols"
+    "computers_network.routers_network"
   ],
   "codeowners": [
     "@MarcPolaris"
