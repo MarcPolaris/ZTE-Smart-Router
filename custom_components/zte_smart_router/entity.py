@@ -1,15 +1,19 @@
 """Shared helpers for ZTE Router entities."""
 from __future__ import annotations
 
+import logging
 from typing import Any
 
-from homeassistant.core import callback
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import ZTEDataUpdateCoordinator
 
+_LOGGER = logging.getLogger(__name__)
 
 
 def build_device_info(coordinator: ZTEDataUpdateCoordinator) -> DeviceInfo:
@@ -31,12 +35,47 @@ def build_client_device_info(coordinator: ZTEDataUpdateCoordinator) -> DeviceInf
     """Child device holding only LAN/Wi-Fi client trackers."""
     device = coordinator.data.get("device", {}) if coordinator.data else {}
     serial = device.get("serial_number") or coordinator.entry.data["host"]
-    return DeviceInfo(
-        identifiers={(DOMAIN, f"{serial}_clients")},
-        name=f"{coordinator.device_name} 接入设备",
-        manufacturer=MANUFACTURER,
-        model="LAN / Wi-Fi clients",
-        via_device=(DOMAIN, serial),
+    fields: dict[str, Any] = {
+        "identifiers": {(DOMAIN, f"{serial}_clients")},
+        "name": f"{coordinator.device_name} 接入设备",
+        "manufacturer": MANUFACTURER,
+        "model": "LAN / Wi-Fi clients",
+    }
+    try:
+        # via_device_id wants the registry id, and only exists once the router
+        # device is registered - async_register_main_device() does that before
+        # any platform is set up.
+        parent_id = dr.async_get_device_id_by_identifier(
+            coordinator.hass,
+            (DOMAIN, serial),
+            config_entry_id=coordinator.entry.entry_id,
+        )
+    except ValueError:
+        _LOGGER.debug("Router device not registered yet, linking by identifier")
+        return DeviceInfo(via_device=(DOMAIN, serial), **fields)
+    return DeviceInfo(via_device_id=parent_id, **fields)
+
+
+@callback
+def async_register_main_device(
+    hass: HomeAssistant, entry: ConfigEntry, coordinator: ZTEDataUpdateCoordinator
+) -> None:
+    """Create the router device before the platforms load.
+
+    Child devices (LAN clients) link to it with ``via_device_id``, which needs
+    the parent device to be in the registry already; device infos are otherwise
+    only applied when the first entity carrying them is added.
+    """
+    info = build_device_info(coordinator)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers=info.identifiers,
+        name=info.name,
+        manufacturer=info.manufacturer,
+        model=info.model,
+        sw_version=info.sw_version,
+        hw_version=info.hw_version,
+        serial_number=info.serial_number,
     )
 
 
