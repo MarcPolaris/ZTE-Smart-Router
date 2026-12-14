@@ -8,9 +8,11 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME, Platfor
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
+from .client_guard import GuardedZTEClient
 from .const import DOMAIN
 from .coordinator import ZTEDataUpdateCoordinator
-from .zte_client import ZTEAuthError, ZTEConnectionError, ZTERouterClient
+from .entity import async_register_main_device
+from .zte_client import ZTEAuthError, ZTEConnectionError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,7 +26,9 @@ PLATFORMS = [
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up ZTE Router from a config entry."""
-    client = ZTERouterClient(
+    # GuardedZTEClient 在 ZTERouterClient 上加了一层「重登限速」：路由器只有
+    # 一个管理会话，每次登录都会把网页/App 顶下线，会话飘时不能每轮都抢。
+    client = GuardedZTEClient(
         host=entry.data[CONF_HOST],
         username=entry.data[CONF_USERNAME],
         password=entry.data[CONF_PASSWORD],
@@ -41,6 +45,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_config_entry_first_refresh()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    # the router device must exist before child devices can point at it
+    async_register_main_device(hass, entry, coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     return True
