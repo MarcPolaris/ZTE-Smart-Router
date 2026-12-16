@@ -21,7 +21,7 @@
       },
       "reconfigure": {
         "title": "Reconfigure",
-        "description": "Update the connection details for this router (currently {host}). Change the host address if the router IP changed - the serial number is checked so entities and history stay with the right device.",
+        "description": "Update the router address or credentials — entities and history are carried over automatically.",
         "data": {
           "host": "Host",
           "username": "Username",
