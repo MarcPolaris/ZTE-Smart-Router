@@ -18,16 +18,28 @@
           "username": "用户名",
           "password": "密码"
         }
+      },
+      "reconfigure": {
+        "title": "重新配置",
+        "description": "更新这台路由器的连接信息（当前地址 {host}）。路由器 IP 变了就改主机地址；集成会核对序列号，实体和历史记录仍归原设备。",
+        "data": {
+          "host": "主机地址",
+          "username": "用户名",
+          "password": "密码",
+          "name": "设备名称（可选）"
+        }
       }
     },
     "error": {
       "cannot_connect": "无法连接到路由器。",
       "invalid_auth": "登录失败，请检查密码。",
+      "wrong_device": "这个地址上的路由器序列号不一致，请检查主机地址。",
       "unknown": "未知错误。"
     },
     "abort": {
       "already_configured": "该路由器已配置。",
-      "reauth_successful": "凭据已成功更新。"
+      "reauth_successful": "凭据已成功更新。",
+      "reconfigure_successful": "连接信息已更新，集成已重新加载。"
     }
   },
   "options": {

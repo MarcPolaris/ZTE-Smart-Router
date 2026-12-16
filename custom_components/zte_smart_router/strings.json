@@ -18,16 +18,28 @@
           "username": "Username",
           "password": "Password"
         }
+      },
+      "reconfigure": {
+        "title": "Reconfigure",
+        "description": "Update the connection details for this router (currently {host}). Change the host address if the router IP changed - the serial number is checked so entities and history stay with the right device.",
+        "data": {
+          "host": "Host",
+          "username": "Username",
+          "password": "Password",
+          "name": "Device name (optional)"
+        }
       }
     },
     "error": {
       "cannot_connect": "Failed to connect to the router.",
       "invalid_auth": "Login failed, please check the password.",
+      "wrong_device": "The router at this address has a different serial number. Check the host address.",
       "unknown": "Unexpected error."
     },
     "abort": {
       "already_configured": "This router is already configured.",
-      "reauth_successful": "Authentication was successfully updated."
+      "reauth_successful": "Authentication was successfully updated.",
+      "reconfigure_successful": "Connection details updated; the integration was reloaded."
     }
   },
   "options": {

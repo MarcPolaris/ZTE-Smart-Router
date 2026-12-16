@@ -135,6 +135,72 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders={"host": reauth_entry.data[CONF_HOST]},
         )
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Update host/credentials in place, e.g. after an IP rotation."""
+        errors: dict[str, str] = {}
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            data = {
+                **entry.data,
+                CONF_HOST: user_input[CONF_HOST].strip(),
+                CONF_USERNAME: user_input[CONF_USERNAME].strip(),
+                CONF_PASSWORD: user_input[CONF_PASSWORD],
+                CONF_NAME: (user_input.get(CONF_NAME) or "").strip(),
+            }
+            try:
+                info = await validate_input(self.hass, data)
+            except ZTEAuthError:
+                errors["base"] = "invalid_auth"
+            except ZTEConnectionError:
+                errors["base"] = "cannot_connect"
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Unexpected exception in reconfigure flow")
+                errors["base"] = "unknown"
+            else:
+                expected = entry.unique_id
+                # Only enforce the identity check when the entry was really
+                # keyed by a serial number. Very old entries may be keyed by
+                # the old host, in which case a rotation cannot be verified.
+                if (
+                    expected
+                    and expected != entry.data.get(CONF_HOST)
+                    and info["serial_number"] != expected
+                ):
+                    errors["base"] = "wrong_device"
+                else:
+                    title = data[CONF_NAME] or f"{info['model']} ({data[CONF_HOST]})"
+                    self.hass.config_entries.async_update_entry(
+                        entry, data=data, title=title
+                    )
+                    await self.hass.config_entries.async_reload(entry.entry_id)
+                    return self.async_abort(reason="reconfigure_successful")
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_HOST, default=entry.data.get(CONF_HOST, DEFAULT_HOST)
+                    ): str,
+                    vol.Required(
+                        CONF_USERNAME,
+                        default=entry.data.get(CONF_USERNAME, DEFAULT_USERNAME),
+                    ): str,
+                    vol.Required(
+                        CONF_PASSWORD,
+                        default=entry.data.get(CONF_PASSWORD, DEFAULT_PASSWORD),
+                    ): str,
+                    vol.Optional(
+                        CONF_NAME, default=entry.data.get(CONF_NAME, "")
+                    ): str,
+                }
+            ),
+            errors=errors,
+            description_placeholders={"host": entry.data.get(CONF_HOST, "")},
+        )
+
 
 class ZTEOptionsFlowHandler(config_entries.OptionsFlow):
     """Handle options: device name, refresh speed."""

@@ -184,6 +184,8 @@ Copy `custom_components/zte_smart_router` into your HA `config/custom_components
 | Password | `admin` | Web console password |
 | Name | *model + IP* | Device name, leave empty to auto-generate |
 
+If a router's IP changes (a different main router or a new subnet), there is no need to delete and re-add the entry: open the three-dot menu on the integration entry and choose **Reconfigure**, then update the host address (and credentials if needed). The serial number is verified before saving, so entities, history and automations stay attached to the same device.
+
 After setup, open **Configure** on the integration to tune polling:
 
 | <div align="center">Option</div> | <div align="center">Default</div> | <div align="center">Range</div> | <div align="center">What it refreshes</div> |
