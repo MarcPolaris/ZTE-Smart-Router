@@ -82,8 +82,6 @@ flowchart LR
 | 巡天 BE5100 Pro+ | ZXSLC SR7110 | V1.0.0.4B8.8000 | ✅ | ✅ |
 | 晴天 BE5100 Pro+ | ZXSLC SR7115 | V1.0.0.4B8.8000 | ✅ | ✅ |
 
-> 问天 BE6800 Pro+ 由用户通过 [issue #1](https://github.com/MarcPolaris/ZTE-Smart-Router/issues/1) 反馈实测。
-
 **🧪 理论支持，待验证**：问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 巡天 AX3000 · 晴天 AX3000
 
 判断标准很简单：只要路由器管理页面是 Vue 架构、接口形如 `?_type=vueData|hiddenData|vuejsonData&_tag=...`，基本都能用（2022 年之后的 Wi-Fi 6 / Wi-Fi 7 机型大多如此）。部分功能会按机型自动降级——例如 MU-MIMO 开关只在路由器提供 Wi-Fi 7 高级特性接口时才创建。**测过能用欢迎[提 issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues)告诉我型号，我把表补上。**

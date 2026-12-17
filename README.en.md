@@ -82,8 +82,6 @@ flowchart LR
 | 巡天 BE5100 Pro+ | ZXSLC SR7110 | V1.0.0.4B8.8000 | ✅ | ✅ |
 | 晴天 BE5100 Pro+ | ZXSLC SR7115 | V1.0.0.4B8.8000 | ✅ | ✅ |
 
-> 问天 BE6800 Pro+ was reported by a user in [issue #1](https://github.com/MarcPolaris/ZTE-Smart-Router/issues/1).
-
 **🧪 Expected to work** (community testing needed): 问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 巡天 AX3000 · 晴天 AX3000
 
 Any ZTE router whose web console speaks the same `?_type=vueData|hiddenData|vuejsonData&_tag=...` API (Vue-based admin page) should work — that covers most Wi-Fi 6/7 models from 2022 onwards. Some features degrade gracefully: the MU-MIMO switch only appears when the router exposes the Wi-Fi 7 special-features endpoint. If your model works, please [open an issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) and report it — the table grows from user reports.
