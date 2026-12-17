@@ -37,7 +37,9 @@ def build_client_device_info(coordinator: ZTEDataUpdateCoordinator) -> DeviceInf
     serial = device.get("serial_number") or coordinator.entry.data["host"]
     fields: dict[str, Any] = {
         "identifiers": {(DOMAIN, f"{serial}_clients")},
-        "name": f"{coordinator.device_name} 接入设备",
+        # Fixed short name: entity ids must not inherit the long router name,
+        # and only the mesh master exposes a clients device, so no clashes.
+        "name": "接入设备",
         "manufacturer": MANUFACTURER,
         "model": "LAN / Wi-Fi clients",
     }

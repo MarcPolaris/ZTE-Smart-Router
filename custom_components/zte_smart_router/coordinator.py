@@ -64,12 +64,15 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @property
     def device_name(self) -> str:
-        """Device name, overridable from the options flow."""
+        """Device name, overridable from the options flow.
+
+        Short default (model only): the IP lives in the entry title, not in
+        the device name, so entity ids stay like sensor.zxslc_sr7310_wifi_2g_rate.
+        """
         custom = (self.entry.options.get(CONF_NAME) or "").strip()
         if custom:
             return custom
-        model = self.device_info_state.get("model") or "ZTE Router"
-        return f"{model} ({self.entry.data[CONF_HOST]})"
+        return self.device_info_state.get("model") or "ZTE Router"
 
     def _is_slow_cycle(self) -> bool:
         """True when the device/LAN/topology endpoints should be refreshed."""
