@@ -22,7 +22,7 @@
 
 让一台中兴智能路由器在 Home Assistant 里成为功能完备的设备：每个连网终端变成跟踪实体，每个射频和 SSID 变成开关，WAN / Wi-Fi 健康状况变成传感器。全程走局域网，不经过云端，不搭 MQTT 桥，也不改路由器固件。
 
-协议逆向自中兴 Vue Web 管理界面的 `?_type=...&_tag=...` 接口。已在 **巡天 BE5100 Pro+（ZXSLC SR7110）**、**晴天 BE5100 Pro+（ZXSLC SR7115）**、**问天 BE6800 Pro+（ZXSLC SR7310）**、固件 **V1.0.0.4B8.8000** 上实测通过，Mesh 主机与从机均可。
+协议逆向自中兴 Vue Web 管理界面的 `?_type=...&_tag=...` 接口。已在 **问天 BE6800 Pro+（ZXSLC SR7310）**、**晴天 BE5100 Pro+（ZXSLC SR7115）**、**巡天 BE5100 Pro+（ZXSLC SR7110）**、固件 **V1.0.0.4B8.8000** 上实测通过，Mesh 主机与从机均可。
 
 ## 目录
 
@@ -78,9 +78,9 @@ flowchart LR
 
 | <div align="center">机型</div> | <div align="center">型号</div> | <div align="center">固件</div> | <div align="center">Mesh 从机</div> | <div align="center">Mesh 主机</div> |
 | :-- | :-- | :-- | :--: | :--: |
-| 巡天 BE5100 Pro+ | ZXSLC SR7110 | V1.0.0.4B8.8000 | ✅ | ✅ |
-| 晴天 BE5100 Pro+ | ZXSLC SR7115 | V1.0.0.4B8.8000 | ✅ | ✅ |
 | 问天 BE6800 Pro+ | ZXSLC SR7310 | V1.0.0.4B8.8000 | ✅ | ✅ |
+| 晴天 BE5100 Pro+ | ZXSLC SR7115 | V1.0.0.4B8.8000 | ✅ | ✅ |
+| 巡天 BE5100 Pro+ | ZXSLC SR7110 | V1.0.0.4B8.8000 | ✅ | ✅ |
 
 **🧪 理论支持，待验证**：问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 巡天 AX3000 · 晴天 AX3000
 

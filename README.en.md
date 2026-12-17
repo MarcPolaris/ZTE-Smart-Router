@@ -23,7 +23,7 @@ English | [简体中文](README.md)
 ---
 Turn a ZTE consumer router into a first-class Home Assistant device: every connected client becomes a tracker, every radio and SSID becomes a switch, and WAN/Wi-Fi health is exposed as sensors — all over the local network, with no cloud relay, no MQTT bridge and no firmware modification.
 
-The protocol was reverse-engineered from the ZTE Vue web console (`?_type=...&_tag=...` endpoints) and verified on **巡天 BE5100 Pro+ (ZXSLC SR7110)**, **晴天 BE5100 Pro+ (ZXSLC SR7115)** and **问天 BE6800 Pro+ (ZXSLC SR7310)**, firmware **V1.0.0.4B8.8000**, with both Mesh master and slave nodes.
+The protocol was reverse-engineered from the ZTE Vue web console (`?_type=...&_tag=...` endpoints) and verified on **问天 BE6800 Pro+ (ZXSLC SR7310)**, **晴天 BE5100 Pro+ (ZXSLC SR7115)** and **巡天 BE5100 Pro+ (ZXSLC SR7110)**, firmware **V1.0.0.4B8.8000**, with both Mesh master and slave nodes.
 
 ## Contents
 
@@ -78,9 +78,9 @@ flowchart LR
 
 | <div align="center">Model</div> | <div align="center">Hardware model</div> | <div align="center">Firmware</div> | <div align="center">Mesh slave</div> | <div align="center">Mesh master</div> |
 | :-- | :-- | :-- | :--: | :--: |
-| 巡天 BE5100 Pro+ | ZXSLC SR7110 | V1.0.0.4B8.8000 | ✅ | ✅ |
-| 晴天 BE5100 Pro+ | ZXSLC SR7115 | V1.0.0.4B8.8000 | ✅ | ✅ |
 | 问天 BE6800 Pro+ | ZXSLC SR7310 | V1.0.0.4B8.8000 | ✅ | ✅ |
+| 晴天 BE5100 Pro+ | ZXSLC SR7115 | V1.0.0.4B8.8000 | ✅ | ✅ |
+| 巡天 BE5100 Pro+ | ZXSLC SR7110 | V1.0.0.4B8.8000 | ✅ | ✅ |
 
 **🧪 Expected to work** (community testing needed): 问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 巡天 AX3000 · 晴天 AX3000
 
