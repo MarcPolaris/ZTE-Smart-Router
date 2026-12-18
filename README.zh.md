@@ -16,7 +16,7 @@
 [![15开关-57传感器](https://img.shields.io/badge/实体-15%20开关%20·%2057%20传感器-41BDF5?style=flat-square)](#实体清单)
 [![Mesh-主从机](https://img.shields.io/badge/Mesh-主机%20%2B%20从机-7B68EE?style=flat-square)](#适用范围与支持机型)
 [![中/EN](https://img.shields.io/badge/语言-简体中文%20%2F%20English-D29922?style=flat-square)](README.en.md)
-[![中国大陆](https://img.shields.io/badge/适用地区-家庭局域网-7374A3?style=flat-square)](#适用范围与支持机型)
+[![中国大陆](https://img.shields.io/badge/适用地区-中国大陆-7374A3?style=flat-square)](#适用范围与支持机型)
 
 [快速开始](#快速开始) · [功能特点](#功能特点) · [工作原理](#工作原理) · [支持机型](#适用范围与支持机型) · [安装](#安装) · [集成选项](#集成选项) · [实体清单](#实体清单) · [自动化示例](#自动化示例) · [日志与排查](#日志与排查) · [反馈](#反馈与交流)
 
