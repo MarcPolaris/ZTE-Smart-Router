@@ -13,8 +13,6 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
-
-English | [简体中文](README.md)
 </div>
 
 ---
@@ -304,3 +302,5 @@ logger:
 ## License / 许可
 
 [MIT](LICENSE)
+
+English | [简体中文](README.md)
