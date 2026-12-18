@@ -18,7 +18,7 @@
 [![中/EN](https://img.shields.io/badge/语言-简体中文%20%2F%20English-D29922?style=flat-square)](README.en.md)
 [![中国大陆](https://img.shields.io/badge/适用地区-家庭局域网-7374A3?style=flat-square)](#适用范围与支持机型)
 
-[快速开始](#快速开始) · [功能特点](#功能特点) · [工作原理](#工作原理) · [支持机型](#适用范围与支持机型) · [安装](#安装) · [集成选项](#集成选项) · [实体清单](#实体清单) · [日志与排查](#日志与排查) · [反馈](#反馈与交流)
+[快速开始](#快速开始) · [功能特点](#功能特点) · [工作原理](#工作原理) · [支持机型](#适用范围与支持机型) · [安装](#安装) · [集成选项](#集成选项) · [实体清单](#实体清单) · [自动化示例](#自动化示例) · [日志与排查](#日志与排查) · [反馈](#反馈与交流)
 
 **简体中文** | [English](README.en.md)
 
@@ -82,6 +82,19 @@ flowchart LR
 ```
 
 > 协议逆向自中兴 Vue Web 管理界面的 `?_type=...&_tag=...` 接口——和你的浏览器、中兴 App 用的是同一批接口，不需要上云、不改固件。
+
+**注意事项细节**
+
+| 主题 | 说明 |
+| :-- | :-- |
+| **管理员会话抢占** | 中兴路由器允许的并发管理会话很少。会话占满时，集成会自动**踢掉最旧的会话**完成登录——这可能导致已登录路由器的浏览器标签页被登出。介意就用*暂停轮询*。 |
+| **开关会提交完整表单** | 切换任意主 Wi-Fi 开关都会重新提交整个 Wi-Fi 配置（SSID、加密、功率等）。请勿同时在 Web 界面和 HA 里改 Wi-Fi 设置。 |
+| **`-1452`「页面过期」是正常的** | 对射频重启类变更，该固件**先写入新配置、再返回 `-1452`**（射频重启让页面会话失效）。集成因此会回读真实状态，只要生效就判定为成功。 |
+| **双频合一的权威数据源** | 双频合一与 MLO 读的是 `dualband_lua`——Web 界面同款接口。`wifi_advancedssid_data` 里同名字段是过期副本，直接忽略。 |
+| **MLO 与双频合一互斥** | 固件行为：打开 MLO 会自动关闭双频合一（Web 界面同样如此）。 |
+| **兼容网络** | 总开关 `ForceWiFi` 与分频 `Enable`（AP3 / AP7）相互独立，分频开关显示生效状态，详见上方开关表。 |
+| **重启** | `POST ?_type=vueData&_tag=vue_derestart_data`，`IF_ACTION=Restart`——与 Web 界面完全同一调用。路由器会立刻重启，HTTP 响应经常被截断或根本收不到，因此集成以「路由器从网络上消失」作为成功判据，只有确认掉线才返回成功。 |
+| **隐私** | 所有通信仅发生在局域网内。固件不提供 HTTPS，集成走 HTTP 明文，因此建议只在可信托管的家庭网络里使用。凭据只由 Home Assistant 存储，不会发送到任何其他地方。 |
 
 <a id="适用范围与支持机型"></a>
 ## 📊 支持机型
@@ -188,6 +201,58 @@ Home Assistant 2026.11 起，HACS 已被内置的 **Marketplace（应用市场�
 **按钮（1 个）**：重启路由器（以「路由器从网络上消失」作为成功判据）。
 
 **设备跟踪（每个终端一个）**：`在家` / `离家`，属性含 MAC、IP、主机名、接入方式、频段、RSSI、是否访客、上级 Mesh 节点、上下行流量，以及 App 备注名、IPv6、实时速率等。显示名优先级：路由器备注名 > App 备注 > 设备自报主机名，取不到时沿用最近一次有效名称。
+
+<a id="自动化示例"></a>
+## 🤖 自动化示例
+
+夜里关访客 Wi-Fi，早上再开：
+
+```yaml
+automation:
+  - alias: "路由器：夜间关闭访客 Wi-Fi"
+    triggers:
+      - trigger: time
+        at: "23:30:00"
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.guest_wifi_2g
+```
+
+连网设备数异常时提醒（有新设备涌入）：
+
+```yaml
+automation:
+  - alias: "路由器：连接设备数过多"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.connected_devices
+        above: 20
+    actions:
+      - action: notify.persistent_notification
+        data:
+          message: >-
+            当前有 {{ states('sensor.connected_devices') }}
+            台设备连接路由器。
+```
+
+打开路由器 Web 界面之前先让出管理会话：
+
+```yaml
+script:
+  router_maintenance:
+    alias: "路由器：暂停轮询 10 分钟"
+    sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.pause_tracker
+      - delay: "00:10:00"
+      - action: switch.turn_off
+        target:
+          entity_id: switch.pause_tracker
+```
+
+> 实体 ID 取决于你的设备名称，请到 **开发者工具 → 状态** 里核对真实值。
 
 <a id="日志与排查"></a>
 ## 🩺 日志与排查
