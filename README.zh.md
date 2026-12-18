@@ -3,10 +3,8 @@
 <a id="中兴智能路由器"></a>
 # 中兴智能路由器
 
-**中兴智能路由器 · Home Assistant 深度集成**<br>
-**A first-class Home Assistant integration for ZTE home Wi-Fi routers**
-
-*局域网直连 · 无云依赖 · 无 MQTT · 无需改固件*
+**Home Assistant 的中兴路由器深度集成**  
+局域网直连 · 无云依赖 · 无 MQTT · 无需改固件
 
 [![Release](https://img.shields.io/github/v/release/MarcPolaris/ZTE-Smart-Router?style=for-the-badge&logo=github&color=41BDF5)](https://github.com/MarcPolaris/ZTE-Smart-Router/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
