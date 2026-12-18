@@ -1,43 +1,67 @@
 <div align="center">
 
+<a id="zte-smart-router"></a>
 # ZTE Smart Router
 
-**A first-class Home Assistant integration for ZTE home Wi-Fi routers**<br>
-**中兴智能路由器 · Home Assistant 深度集成**
+**A deep Home Assistant integration for ZTE home Wi-Fi routers**  
+LAN direct · No cloud · No MQTT · No firmware modification
 
-*Local-first · No cloud · No MQTT · No firmware modification*
+[![Release](https://img.shields.io/github/v/release/MarcPolaris/ZTE-Smart-Router?style=for-the-badge&logo=github&color=41BDF5)](https://github.com/MarcPolaris/ZTE-Smart-Router/releases)
+[![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
+[![Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5?style=for-the-badge)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.10%2B-41BDF5.svg?style=for-the-badge)](https://www.home-assistant.io/)
+[![Stars](https://img.shields.io/github/stars/MarcPolaris/ZTE-Smart-Router?style=for-the-badge&color=FFD700)](https://github.com/MarcPolaris/ZTE-Smart-Router/stargazers)
 
-[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.10%2B-41BDF5.svg)](https://www.home-assistant.io/)
-[![Version](https://img.shields.io/github/v/release/MarcPolaris/ZTE-Smart-Router)](https://github.com/MarcPolaris/ZTE-Smart-Router/releases)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![LAN-direct architecture](https://img.shields.io/badge/Architecture-LAN%20direct-success?style=flat-square)](#how-it-works)
+[![15 switches · 57 sensors](https://img.shields.io/badge/Entities-15%20switches%20%C2%B7%2057%20sensors-41BDF5?style=flat-square)](#entities)
+[![Mesh master + slave](https://img.shields.io/badge/Mesh-master%20%2B%20slave-7B68EE?style=flat-square)](#supported-models)
+[![EN / 中文](https://img.shields.io/badge/Language-English%20%2F%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-D29922?style=flat-square)](README.md)
+[![China mainland](https://img.shields.io/badge/Region-China%20mainland-D73A4A?style=flat-square)](#supported-models)
 
-[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
+[Quick start](#quick-start) · [Highlights](#highlights) · [How it works](#how-it-works) · [Supported models](#supported-models) · [Installation](#installation) · [Configuration](#configuration) · [Entities](#entities) · [Automation examples](#automation-examples) · [Troubleshooting](#troubleshooting) · [Feedback](#feedback)
+
+**English** | [简体中文](README.md)
+
 </div>
 
+> **Scope**: this integration targets ZTE **home Wi-Fi routers**. It talks to the router's own web management interface, with all traffic staying on your LAN. Verified models are listed below; other models need your own testing.
+
 ---
 
+<a id="quick-start"></a>
+## 🚀 Quick start
 
----
-Turn a ZTE consumer router into a first-class Home Assistant device: every connected client becomes a tracker, every radio and SSID becomes a switch, and WAN/Wi-Fi health is exposed as sensors — all over the local network, with no cloud relay, no MQTT bridge and no firmware modification.
+Three steps: **add repository → install integration → add device**
 
-The protocol was reverse-engineered from the ZTE Vue web console (`?_type=...&_tag=...` endpoints) and verified on **问天 BE6800 Pro+ (ZXSLC SR7310)**, **晴天 BE5100 Pro+ (ZXSLC SR7115)** and **巡天 BE5100 Pro+ (ZXSLC SR7110)**, firmware **V1.0.0.4B8.8000**, with both Mesh master and slave nodes.
+1. **Add repository**: Settings → Marketplace → **Add from link** (top right) → paste `https://github.com/MarcPolaris/ZTE-Smart-Router`, content type **Integration**.
+2. **Install**: open the repository page and select **Install**; if prompted to restart, restart from **Repairs**.
+3. **Add integration**: Settings → Devices & services → Add integration → search **ZTE Smart Router** → enter the router address, username and password.
 
-## Contents
+[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
 
-| <div align="center">Section</div> | <div align="center">What you'll find</div> |
+<a id="highlights"></a>
+## ✨ Highlights
+
+| Capability | Details |
 | :-- | :-- |
-| [Supported models](#supported-models) | Verified hardware and how to test your own |
-| [Architecture](#architecture) | Data flow from the router API to HA entities |
-| [Highlights](#highlights) | What the integration can do |
-| [Entities](#entities) | 15 switches · 57 sensors · 1 button · per-client trackers |
-| [Installation](#installation) | Marketplace or manual install |
-| [Configuration](#configuration) | Connection settings and polling intervals |
-| [Automation examples](#automation-examples) | Ready-to-use YAML snippets |
-| [How it works](#how-it-works) | Session preemption, form writes and other internals |
-| [Troubleshooting](#troubleshooting) | Common symptoms and fixes |
+| 📍 **Reliable presence** | One tracker per client, named by the alias you set on the router or in the ZTE Smart Life app and kept while offline; attributes include IP, hostname, link type, band, RSSI, upstream Mesh node and live traffic. |
+| 🎛 **Complete Wi-Fi control** | Dual-band sync, MLO, per-band switches, SSID hiding, guest networks and the Wi-Fi 5 compatibility network (master + per-band). |
+| 💡 **LED and UPnP** | Turn the LED on/off instantly; one master switch for UPnP — neither touches the router's existing schedules or other settings. |
+| ⚡ **Two-speed polling** | Wi-Fi / WAN state every 5 s, device list and topology every 30 s; both configurable. |
+| 🔕 **Quiet on demand** | *Pause polling* is a local-only switch that stops all access to the router so it never fights your own browser session. |
+| 🔄 **IP change needs no re-adding** | After swapping the main router or changing subnet, use *Reconfigure* in the entry's three-dot menu; entities, history and automations are preserved. |
+| 🌐 **Mesh networking** | Client trackers are created once by the master router, not duplicated on slave nodes; upstream Mesh nodes are identified. |
+| 🌍 **Multilingual** | English, 简体中文. |
 
-## Architecture
+**Entity platforms**: sensor · switch · button · device_tracker
+
+<a id="how-it-works"></a>
+<a id="architecture"></a>
+## 🔌 How it works
+
+| Setup | Connection | Runtime |
+| :-- | :-- | :-- |
+| 1. Enter host, username and password<br>2. Leave the name empty to use the model, or set a custom name (e.g. "Office") for shorter entity IDs | 1. Log in to the router's web UI and handle the CSRF token<br>2. Preempt the oldest session when the session limit is reached<br>3. Bind the device by serial number — the IP is only a connection parameter | 1. Two polling tiers: 5 s state / 30 s full<br>2. Re-read real state after every switch write to verify<br>3. All traffic stays on the LAN |
 
 ```mermaid
 flowchart LR
@@ -57,141 +81,137 @@ flowchart LR
     style HA fill:#e8f4fd,stroke:#41BDF5
 ```
 
-> All traffic stays on your LAN. The integration talks to the router's own web console — the same endpoints the browser and the ZTE app use.
+> The protocol was reverse-engineered from the ZTE Vue web console's `?_type=...&_tag=...` endpoints — the same ones your browser and the ZTE app use. No cloud, no firmware changes.
 
-## Highlights
+**Details and caveats**
 
-| | |
-| :--: | :--: |
-| **📍 Presence that works** | One `device_tracker` per LAN/Wi-Fi client, named by the alias you set on the router or in the ZTE app (kept while offline), with IP, hostname, link type, band, RSSI, guest flag, parent mesh node and per-device traffic. |
-| **🎛 Full Wi-Fi control** | Dual-band sync, MLO, per-band on/off, SSID hiding, guest networks and the Wi-Fi 5 compatibility network (master + per-band). |
-| **⚡ Two-speed polling** | Wi-Fi/WAN state every 5 s, device list and topology every 30 s; both configurable. |
-| **🔕 Quiet on demand** | A local-only *Pause polling* switch stops polling completely so the integration never fights your browser session. |
-
-## Supported models
-
-> **Scope**: this integration targets ZTE **home Wi-Fi routers** — dual-band, Wi-Fi 6 / Wi-Fi 7 consumer routers.
-
-**✅ Verified**
-
-| <div align="center">Model</div> | <div align="center">Hardware model</div> | <div align="center">Firmware</div> | <div align="center">Mesh slave</div> | <div align="center">Mesh master</div> |
-| :-- | :-- | :-- | :--: | :--: |
-| 问天 BE6800 Pro+ | ZXSLC SR7310 | V1.0.0.4B8.8000 | ✅ | ✅ |
-| 晴天 BE5100 Pro+ | ZXSLC SR7115 | V1.0.0.4B8.8000 | ✅ | ✅ |
-| 巡天 BE5100 Pro+ | ZXSLC SR7110 | V1.0.0.4B8.8000 | ✅ | ✅ |
-
-**🧪 Expected to work** (community testing needed): 问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 巡天 AX3000 · 晴天 AX3000
-
-Any ZTE router whose web console speaks the same `?_type=vueData|hiddenData|vuejsonData&_tag=...` API (Vue-based admin page) should work — that covers most Wi-Fi 6/7 models from 2022 onwards. Some features degrade gracefully: the MU-MIMO switch only appears when the router exposes the Wi-Fi 7 special-features endpoint. If your model works, please [open an issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) and report it — the table grows from user reports.
-
-## Entities
-
-### Switches (15)
-
-| <div align="center">Switch</div> | <div align="center">Underlying field</div> | <div align="center">Notes</div> |
-| :-- | :-- | :-- |
-| Wi-Fi dual band sync | `DualBandSync` | Merges 2.4 / 5 GHz into one SSID |
-| Wi-Fi MLO aggregation | `MLOEnable` | Wi-Fi 7 multi-link operation; **mutually exclusive** with dual-band sync |
-| 2.4GHz Wi-Fi / 5GHz Wi-Fi | `AP1` / `AP5` `Enable` | Main radios on/off |
-| Hide 2.4GHz / 5GHz SSID | `ESSIDHideEnable` | |
-| Guest 2.4GHz / 5GHz Wi-Fi | guest `Enable` | |
-| Wi-Fi 5 compatibility network | `ForceWiFi` | Master switch of the compatibility network |
-| Wi-Fi 5 compatibility network 2.4GHz / 5GHz | `AP3` / `AP7` `Enable` | Per-band switches, independent of the master switch |
-| MU-MIMO | Wi-Fi 7 special features | Created only when the endpoint exists |
-| LED indicator | `LedSchedule` | Turns the router LED on/off immediately; leaves the scheduled window on the router untouched |
-| UPnP | `EnableUPnPIGD` | Turns the router's UPnP IGD on/off; port mappings and other settings are left untouched |
-| Pause polling | local only | Stops all polling; entities freeze at their last state |
-
-> **How the compatibility network behaves.** On the router page there is one master switch and two band switches, all independent. A firmware quirk: after the master switch is turned off, both band switches stay "on" internally (the SSIDs are simply not broadcast), and turning the master back on restores them. To avoid a misleading "master off, bands still on" state, the two band switches in Home Assistant show the **effective** state (`master on AND band on`): with the master off they read *off*, and turning either band on automatically turns the master on. Turning the master on while both bands are off turns both bands on.
-
-### Sensors (57)
-
-| <div align="center">Group</div> | <div align="center">Entities</div> |
+| Topic | Behaviour |
 | :-- | :-- |
-| **System** | Uptime · Working mode · Mesh status · LED indicator · Auto restart · Connected devices · Access devices total |
-| **WAN** | Connection status · Connection type · IP address · Gateway · MAC · DNS servers · Uptime · Dual WAN · IPv6 status / address / LLA / gateway · **Live up / down rate** · **Negotiated speed** |
-| **Wi-Fi main** | 2.4GHz SSID + status + channel + max rate · 5GHz SSID + status + channel + max rate · Band preference |
-| **Guest Wi-Fi** | Guest 2.4GHz SSID + status · Guest 5GHz SSID + status |
-| **Compatibility network** | Wi-Fi 5 compat 2.4GHz / 5GHz SSID |
-| **Schedule** | Wi-Fi schedule · Wi-Fi schedule window (read-only) |
-| **Traffic totals** | Total received · Total sent |
-| **Mesh roaming** | Roaming threshold 2.4GHz / 5GHz (dBm) · Legacy device roaming |
-| **Network services** | DMZ host · DDNS status · Smart QoS · Port forwarding rules · Parental control devices |
-| **Diagnostic** | Model · Firmware version · Hardware version · Manufacturer · Serial number · Firmware release date · NTP sync · Router local time |
+| **Admin session preemption** | ZTE routers allow very few concurrent admin sessions. When all are taken, the integration kicks the oldest session to log in — this may sign out a browser tab that is logged into the router. Use *Pause polling* if that is a problem. |
+| **Switches submit the whole form** | Toggling any main Wi-Fi switch re-submits the complete Wi-Fi configuration (SSIDs, security, power, etc.). Do not edit Wi-Fi settings in the web console and in HA at the same time. |
+| **`-1452` "page expired" is expected** | For radio-restarting changes this firmware writes the new configuration first and only then answers `-1452`, because restarting the radio invalidates the page session. The integration re-reads the real state and treats the change as successful when it took effect. |
+| **Dual-band source of truth** | Dual-band sync and MLO are read from `dualband_lua` — the same endpoint the web console uses. `wifi_advancedssid_data` keeps a stale copy of those two flags, so it is ignored. |
+| **MLO vs dual-band sync** | Mutually exclusive in firmware: enabling MLO turns dual-band sync off automatically (the web UI does the same). |
+| **Compatibility network** | Master switch `ForceWiFi` and per-band `Enable` (AP3 / AP7) are independent; band switches report the effective state. See the switch table above. |
+| **Reboot** | `POST ?_type=vueData&_tag=vue_derestart_data` with `IF_ACTION=Restart` — exactly what the web console sends. The router restarts immediately, so the HTTP reply is often cut off or never arrives; the integration confirms success by watching the router leave the network and only reports success once it is gone. |
+| **Privacy** | All traffic stays on your LAN. The firmware offers no HTTPS, so the integration speaks plain HTTP — use it only on a trusted home network. Credentials are stored by Home Assistant only and are never sent anywhere else. |
 
-> The firmware only provides the `vue_internet_advanced_rftimer_data` (hiddenData) endpoint for the Wi-Fi schedule, so it is currently a **read-only sensor**. Wi-Fi repeater (`wlan_link_data`) and Preamble Puncturing have no usable write endpoint in the tested firmware, so no switches are created for them.
+<a id="supported-models"></a>
+## 📊 Supported models
 
-### Button (1)
+**✅ Verified** (firmware V1.0.0.4B8.8000, both Mesh master and slave)
 
-| <div align="center">Button</div> | <div align="center">Action</div> |
-| :-- | :-- |
-| Reboot | Reboots the router |
+| Model | Hardware model | Mesh slave | Mesh master |
+| :-- | :-- | :--: | :--: |
+| 问天 BE6800 Pro+ | ZXSLC SR7310 | ✅ | ✅ |
+| 晴天 BE5100 Pro+ | ZXSLC SR7115 | ✅ | ✅ |
+| 巡天 BE5100 Pro+ | ZXSLC SR7110 | ✅ | ✅ |
 
-### Device tracker (one per client)
+**🧪 Expected to work, unverified**: 问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 巡天 AX3000 · 晴天 AX3000
 
-`home` / `not_home`, with attributes: `mac`, `ip`, `hostname`, `connection_type` (LAN / 2.4GHz / 5GHz), `interface`, `band`, `rssi`, `is_guest`, `parent_device` (upstream mesh node), `device_type`, `rx_bytes`, `tx_bytes`, plus from the app-side client table: `alias` (name set in the ZTE app), `ipv6` / `ipv6_gua`, `iface_type`, `last_connection`, `up_rate` / `down_rate` (live).
+> Rule of thumb: any router whose admin page is Vue-based and whose API looks like `?_type=vueData|hiddenData|vuejsonData&_tag=...` should work (most Wi-Fi 6 / Wi-Fi 7 models from 2022 onward). Some features degrade gracefully — for example the MU-MIMO switch is created only when the router exposes the Wi-Fi 7 special-features endpoint. **Tested a model? Please [open an issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) with the model name so the table can grow.**
 
-- **Display-name priority**: router alias (DevName) > app alias (AliasName) > self-reported hostname (HostName). When a poll hiccup returns no name, the last meaningful name is kept instead of degrading to `unknown`; renames and cleared aliases apply immediately.
-- **Mesh networks**: tracker entities are created only by the master router (controller), auto-detected via the topology endpoint; standalone routers are unaffected. Agent nodes no longer duplicate trackers — devices connected to them are listed under the master router's device group.
-- Trackers are enabled by default, so newly connected devices are visible right away.
+<a id="installation"></a>
+## 📦 Installation
 
-## Installation
+**Requirements**: Home Assistant ≥ 2025.10
 
-**Marketplace (recommended)**
-
-[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
+**Marketplace (recommended, 2026.11 and newer)**
 
 Home Assistant 2026.11 replaced HACS with the built-in **Marketplace**. This repository is not in the default catalog, so add it by link:
 
 1. **Settings → Marketplace → Add from link** (top right).
-2. Paste `https://github.com/MarcPolaris/ZTE-Smart-Router`. The content type is detected as **Integration**; pick it manually if the dialog asks.
-3. Open the repository and select **Install**.
-4. If Home Assistant asks for a restart, restart from the repair, then add the integration under **Settings → Devices & services**.
+2. Paste `https://github.com/MarcPolaris/ZTE-Smart-Router`, content type **Integration**.
+3. Open the repository page and select **Install**.
+4. If a restart is required, restart from **Repairs**, then add the integration under **Settings → Devices & services**.
 
-Already on HACS? Nothing to do - HACS content and custom repositories are migrated automatically when Home Assistant upgrades to 2026.11 or newer.
+Already on HACS? Nothing to do — HACS content and custom repositories migrate automatically when upgrading to 2026.11 or newer.
 
 <details>
 <summary>Home Assistant 2026.10 and older (HACS)</summary>
 
-1. HACS → ⋮ → **Custom repositories** → add `https://github.com/MarcPolaris/ZTE-Smart-Router`, category **Integration**.
+1. HACS → top-right ⋮ → **Custom repositories** → add `https://github.com/MarcPolaris/ZTE-Smart-Router`, category **Integration**.
 2. Search for **ZTE Smart Router** and install it.
 3. Restart Home Assistant.
 
 </details>
 
-**Manual**
+**Manual**: copy `custom_components/zte_smart_router` into your HA `config/custom_components/` directory and restart. A manual install gets no update notifications.
 
-Copy `custom_components/zte_smart_router` into your HA `config/custom_components/` directory and restart. A manual install gets no update notifications.
-
-> **Upgrading from an older version (breaking change):** the integration identifier is now `zte_smart_router`. Existing config entries and entities **do not migrate**; remove the old integration and re-add your routers, then re-point automations, areas and device names:
-> - Withdrawn old v2.0.0 / v2.0.1 (integration "ZTE Home Router", domain `zte_home_router`): manual installs must also delete `custom_components/zte_home_router` first, so the two integrations don't poll the router at once and preempt its admin session
+> **Upgrading from an older version (breaking change)**: the integration identifier is now `zte_smart_router`. Existing config entries and entities **do not migrate** — remove the old integration, re-add your routers, and re-point any automations, areas and device names that reference old entities:
+> - Withdrawn old v2.0.0 / v2.0.1 (integration "ZTE Home Router", domain `zte_home_router`): manual installs must also delete `custom_components/zte_home_router` first, so the two integrations don't poll at once and preempt the admin session
 > - v1.x or earlier (domain `zte_router_hass`): manual installs delete `custom_components/zte_router_hass`
 >
-> Upgrading within the current repository's v2.0.x (v2.0.0 and later) needs no changes beyond a restart. Log entries use the `zte_smart_router` tag.
+> Upgrading within the current v2.0.x needs no changes beyond a restart. Log entries use the `zte_smart_router` tag.
 
-## Configuration
+<a id="configuration"></a>
+## ⚙️ Configuration
 
-**Settings → Devices & Services → Add Integration → ZTE Smart Router**
+**Add integration**: Settings → Devices & services → Add integration → ZTE Smart Router
 
-| <div align="center">Option</div> | <div align="center">Default</div> | <div align="center">Description</div> |
+| Option | Default | Description |
 | :-- | :-- | :-- |
 | Host | `192.168.2.1` | Router IP address |
 | Username | `admin` | Web console username |
 | Password | `admin` | Web console password |
-| Name | *model* | Leave empty to auto-generate; a custom name (e.g. "Office") keeps entity ids short |
+| Name | *model* | Leave empty to show only the model; a custom name (e.g. "Office") keeps entity IDs short |
 
-If a router's IP changes (a different main router or a new subnet), there is no need to delete and re-add the entry: open the three-dot menu on the integration entry and choose **Reconfigure**, then update the host address (and credentials if needed). The serial number is verified before saving, so entities, history and automations stay attached to the same device.
+**Entry three-dot menu → Reconfigure**: if a router's IP changes (a different main router or a new subnet), update the address here — and the credentials too if needed. The serial number of the router at the new address is verified before saving, so entities, history and automations stay attached to the same device.
 
 After setup, open **Configure** on the integration to tune polling:
 
-| <div align="center">Option</div> | <div align="center">Default</div> | <div align="center">Range</div> | <div align="center">What it refreshes</div> |
+| Option | Default | Range | What it refreshes |
 | :-- | :-- | :-- | :-- |
-| Status interval | 5 s | 3–600 s | Wi-Fi, WAN, MU-MIMO, client detail (rates/IPv6) — state changed in the router UI or the ZTE app shows up here within seconds |
-| Full interval | 30 s | — | Device list, mesh topology, LED / auto-restart, mesh roaming thresholds, DMZ / DDNS / QoS / NTP status |
+| Status interval | 5 s | 3–600 s | Wi-Fi, WAN, MU-MIMO, client details (live rate / IPv6) |
+| Full interval | 30 s | — | Device list, Mesh topology, LED / auto-restart, Mesh roaming thresholds, DMZ / DDNS / QoS / NTP status |
 
-All entities hang off one device registered during the config flow (unique id = router serial number). The integration ships its own brand icon, so the device is rendered with the ZTE logo.
+> All entities hang off one device (unique ID = router serial number). The integration ships its own brand icon, so the device card shows the ZTE logo.
 
-## Automation examples
+<a id="entities"></a>
+## 🔍 Entities
+
+**Switches (15)**
+
+| Switch | Description |
+| :-- | :-- |
+| Wi-Fi dual-band sync / MLO aggregation | Merge bands or Wi-Fi 7 multi-link operation — mutually exclusive |
+| 2.4GHz / 5GHz Wi-Fi | Main radio switches |
+| Hide 2.4GHz / 5GHz SSID | |
+| Guest 2.4GHz / 5GHz Wi-Fi | |
+| Wi-Fi 5 compatibility network (master + per-band) | Master and per-band switches are independent |
+| MU-MIMO | Created only when the router exposes the Wi-Fi 7 special-features endpoint |
+| LED indicator / UPnP | Instant switches; no other router settings are touched |
+| Pause polling | Local-only switch that stops all polling; entities freeze at their last state |
+
+> **How the compatibility network behaves.** The router page has one master switch and two band switches, all independent. A firmware quirk: after the master switch is off, the band switches stay "on" internally (the SSIDs simply aren't broadcast), and turning the master back on restores them. To avoid a misleading "master off, bands still on" state, the two band switches in Home Assistant show the effective state (`master on AND band on`): with the master off they read *off*, and turning a band on automatically turns the master on. Turning the master on while both bands are off turns both bands on.
+
+**Sensors (57)**
+
+| Group | Entities |
+| :-- | :-- |
+| **System** | Uptime · Working mode · Mesh status · LED indicator · Auto restart · Connected devices · Access devices total |
+| **WAN** | Connection status · Connection type · IP / gateway / MAC / DNS · Uptime · Dual WAN · IPv6 status and address · **Live up / down rate** · **Negotiated speed** |
+| **Wi-Fi main** | 2.4 / 5GHz SSID + status + channel + max rate · Band preference |
+| **Guest Wi-Fi** | Guest 2.4 / 5GHz SSID + status |
+| **Compatibility network** | Wi-Fi 5 compat 2.4 / 5GHz SSID |
+| **Schedule** | Wi-Fi schedule · Wi-Fi schedule window (read-only) |
+| **Traffic totals** | Total received · Total sent |
+| **Mesh roaming** | Roaming threshold 2.4 / 5GHz (dBm) · Legacy device roaming |
+| **Network services** | DMZ host · DDNS status · Smart QoS · Port forwarding rules · Parental control devices |
+| **Diagnostic** | Model · Firmware / hardware version · Manufacturer · Serial number · Firmware release date · NTP sync · Router local time |
+
+> The firmware only provides `vue_internet_advanced_rftimer_data` (hiddenData) for the Wi-Fi schedule, so it is currently a **read-only sensor**. Wi-Fi repeater (`wlan_link_data`) and Preamble Puncturing have no usable write endpoint in the tested firmware, so no switches are created for them.
+
+**Button (1)**: reboot the router (success is confirmed by the router leaving the network).
+
+**Device tracker (one per client)**: `home` / `not_home`, with attributes including MAC, IP, hostname, link type, band, RSSI, guest flag, upstream Mesh node, up/down traffic, app alias, IPv6 and live rate.
+
+- **Display-name priority**: router alias > app alias > self-reported hostname; when a poll returns no name, the last meaningful name is kept instead of degrading to `unknown`.
+- **Mesh networks**: trackers are created only by the master router and are not duplicated on slave nodes; upstream Mesh nodes are identified.
+- Trackers are enabled by default, so newly connected devices show up immediately.
+
+<a id="automation-examples"></a>
+## 🤖 Automation examples
 
 Turn guest Wi-Fi off at night and back on in the morning:
 
@@ -207,11 +227,11 @@ automation:
           entity_id: switch.guest_wifi_2g
 ```
 
-Notify when the number of connected clients jumps (new device joined):
+Notify when the number of connected clients jumps:
 
 ```yaml
 automation:
-  - alias: "Router: many new clients"
+  - alias: "Router: too many connected clients"
     triggers:
       - trigger: numeric_state
         entity_id: sensor.connected_devices
@@ -220,11 +240,11 @@ automation:
       - action: notify.persistent_notification
         data:
           message: >-
-            {{ states('sensor.connected_devices') }}
-            clients are connected to the router.
+            There are {{ states('sensor.connected_devices') }}
+            clients connected to the router.
 ```
 
-Script to free the admin session before you open the router web UI:
+Free the admin session before opening the router web UI:
 
 ```yaml
 script:
@@ -242,46 +262,10 @@ script:
 
 > Entity IDs depend on your device name — check **Developer Tools → States** for the exact values.
 
-## How it works
+<a id="troubleshooting"></a>
+## 🩺 Troubleshooting
 
-| <div align="center">Topic</div> | <div align="center">Behaviour</div> |
-| :-- | :-- |
-| **Admin session preemption** | ZTE routers allow very few concurrent admin sessions. When all are taken, the integration *kicks the oldest* session to log in — this can sign out a browser tab that is logged into the router. Use *Pause polling* if that is a problem. |
-| **Switches submit the whole form** | Toggling any main Wi-Fi switch re-submits the complete Wi-Fi configuration (SSIDs, security, power). Do not edit Wi-Fi settings in the web console and in HA at the same time. |
-| **`-1452` "page expired" is expected** | For radio-restarting changes this firmware writes the new configuration *first* and only then answers `-1452`, because restarting the radio invalidates the page session. The integration re-reads the real state and treats the change as successful when it took effect. |
-| **Dual-band state source** | Dual-band sync and MLO are read from `dualband_lua` — the same endpoint the web console uses. `wifi_advancedssid_data` keeps a stale copy of those two flags, so it is ignored. |
-| **MLO vs dual-band sync** | Mutually exclusive in firmware: enabling MLO turns dual-band sync off automatically (the web UI does the same). |
-| **Compatibility network** | Master switch `ForceWiFi` and per-band `Enable` (AP3 / AP7) are independent; band switches report the effective state. See the switch table above. |
-| **Reboot** | `POST ?_type=vueData&_tag=vue_derestart_data` with `IF_ACTION=Restart` — exactly what the web console sends. The router restarts immediately, so the HTTP reply is often cut off or never arrives; the integration therefore confirms the reboot by watching the router *leave the network* and only reports success once it is gone. |
-| **Privacy** | All traffic stays on your LAN. The firmware offers no HTTPS, so the integration speaks plain HTTP — keep it on a trusted home network. Credentials are stored by Home Assistant only and are never sent anywhere else. |
-
-## Troubleshooting
-
-| <div align="center">Symptom</div> | <div align="center">Cause</div> | <div align="center">Fix</div> |
-| :-- | :-- | :-- |
-| Entities intermittently show *unavailable* | A poll round failed (session taken by the router UI or the app) | Raise the status interval to 10–30 s, or turn on *Pause polling* while you use the web console |
-| A switch action fails with `-1452` | Session/page expired, or the radio restart invalidated it after a write | Retry once — the integration verifies by re-reading state. If it persists, pause polling and retry |
-| A browser tab keeps getting logged out of the router | Admin session preemption | Turn on *Pause polling* before opening the router UI |
-| Wi-Fi settings revert unexpectedly | Two writers: HA and the web console | Edit Wi-Fi only from one place at a time |
-| MU-MIMO switch missing | Router does not expose the Wi-Fi 7 special-features endpoint | Expected; not every model has it |
-| Some offline devices show `unknown` | The device never reported a hostname (e.g. a phone using a random MAC address) and no alias was set, so all name sources are empty | Shows the hostname automatically once online; set an alias on the router or in the app to pin a permanent name |
-
-<details>
-<summary><b>Protocol notes (for developers)</b></summary>
-
-`zte_client.py` implements the reversed protocol:
-
-1. `GET /?_type=loginsceneData&_tag=login_token_json` → `logintoken` + `_sessionToken`.
-2. `POST /?_type=loginData&_tag=login_entry` with `Password = sha256(password + logintoken)`.
-3. If `loginErrType == e_exceed_max_user_preempt`: `preempt_cancel` then `login_preempt`.
-4. Every response may rotate the CSRF token in the `X_XSRF_TOKEN` header; every mutating POST must carry the latest token as `_sessionTOKEN` in the body, otherwise the router answers `-1452`.
-5. Data endpoints: `?_type=vueData|hiddenData|vuejsonData&_tag=<tag>`, returning XML (`ParaName` / `ParaValue` pairs) or JSON.
-6. Wi-Fi passwords: `IF_ACTION=GetPassword`, decrypted with AES-256-CBC (key `sha256(token)`, iv `sha256(reverse(token))[:16]`); write-back encrypts with AES + RSA (`encode` field).
-7. Config writes go through the UI channel `wiazrdAuthor_data` — AP1 fields have **no** numeric suffix, AP5 uses the `5` suffix, and the password field uses the sentinel `false` to mean "unchanged".
-
-</details>
-
-## Debug logging
+Logs use the `custom_components.zte_smart_router` prefix. To enable debug logging:
 
 ```yaml
 logger:
@@ -289,7 +273,42 @@ logger:
     custom_components.zte_smart_router: debug
 ```
 
-## Credits & disclaimer
+| Symptom | Cause | Fix |
+| :-- | :-- | :-- |
+| Entities intermittently show *unavailable* | A poll round failed (session taken by the router UI or the app) | Raise the status interval to 10–30 s, or turn on *Pause polling* while using the web console |
+| A switch action fails with `-1452` | Session/page expired, or the radio restart invalidated it after a write | Retry once (the integration verifies by re-reading state); if it persists, pause polling first |
+| A browser tab keeps getting logged out of the router | Admin session preemption | Turn on *Pause polling* before opening the router UI |
+| Wi-Fi settings revert unexpectedly | Two writers: HA and the web console | Edit Wi-Fi only from one place at a time |
+| MU-MIMO switch missing | Router does not expose the Wi-Fi 7 special-features endpoint | Expected; not every model has it |
+| Some offline devices show `unknown` | The device never reported a hostname and no alias was set | Shows the name automatically once online; set an alias on the router or in the app to pin it |
+
+<details>
+<summary>Protocol notes (for developers)</summary>
+
+1. `GET /?_type=loginsceneData&_tag=login_token_json` → obtain `logintoken` + `_sessionToken`.
+2. `POST /?_type=loginData&_tag=login_entry` with `Password = sha256(password + logintoken)`.
+3. If `loginErrType == e_exceed_max_user_preempt`, perform preempt login.
+4. Each response may rotate the CSRF token via the `X_XSRF_TOKEN` header; writes must carry the latest token or the router answers `-1452`.
+5. Data endpoints: `?_type=vueData|hiddenData|vuejsonData&_tag=<tag>`, returning XML or JSON.
+6. Wi-Fi passwords use AES + RSA; config writes go through the UI channel `wiazrdAuthor_data` (spelled that way in the frontend).
+
+</details>
+
+<a id="docs-and-updates"></a>
+## 📚 Docs and updates
+
+- [CHANGELOG](CHANGELOG.md)
+- Marketplace / HACS creates an update entity for this repository: new versions appear under **Settings → Update** with release notes. Restart Home Assistant after updating.
+- To uninstall: open the repository page in Marketplace, three-dot menu (top right) → **Uninstall**. If the integration is still configured, delete the entry under **Settings → Devices & services** first, or choose "Delete and uninstall".
+
+<a id="feedback"></a>
+## 💬 Feedback
+
+- 🐛 **Bugs / new models**: [open an issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues)
+- ⭐ **Like it**: give it a Star so more people find it
+
+<a id="credits-and-disclaimer"></a>
+## 🙏 Credits & disclaimer
 
 - Inspired by [juacas/zte_tracker](https://github.com/juacas/zte_tracker) (device tracking for ZTE routers). This project started when I wanted Wi-Fi control and WAN monitoring on top of tracking.
 - Thanks to [jero7me](https://github.com/jero7me) and everyone who reported tested models in [issues](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) — the supported-model table is built from your reports.
@@ -299,8 +318,6 @@ logger:
 
 ---
 
-## License / 许可
+<p align="center"><sub>If this project helps you, please give it a ⭐ Star</sub></p>
 
-[MIT](LICENSE)
-
-English | [简体中文](README.md)
+<p align="center"><a href="#zte-smart-router">⬆ Back to top</a></p>
