@@ -3,8 +3,10 @@
 <a id="中兴智能路由器"></a>
 # 中兴智能路由器
 
-**Home Assistant 的中兴路由器深度集成**  
-局域网直连 · 无云依赖 · 无 MQTT · 无需改固件
+**中兴智能路由器 · Home Assistant 深度集成**<br>
+**A first-class Home Assistant integration for ZTE home Wi-Fi routers**
+
+*局域网直连 · 无云依赖 · 无 MQTT · 无需改固件*
 
 [![Release](https://img.shields.io/github/v/release/MarcPolaris/ZTE-Smart-Router?style=for-the-badge&logo=github&color=41BDF5)](https://github.com/MarcPolaris/ZTE-Smart-Router/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
@@ -18,9 +20,9 @@
 [![中/EN](https://img.shields.io/badge/语言-简体中文%20%2F%20English-D29922?style=flat-square)](README.en.md)
 [![中国大陆](https://img.shields.io/badge/适用地区-家庭局域网-7374A3?style=flat-square)](#适用范围与支持机型)
 
-[快速开始](#快速开始) · [功能特点](#功能特点) · [工作原理](#工作原理) · [支持机型](#适用范围与支持机型) · [安装](#安装) · [集成选项](#集成选项) · [实体清单](#实体清单) · [自动化示例](#自动化示例) · [日志与排查](#日志与排查) · [反馈](#反馈与交流)
-
 **简体中文** | [English](README.en.md)
+
+[快速开始](#快速开始) · [功能特点](#功能特点) · [工作原理](#工作原理) · [支持机型](#适用范围与支持机型) · [安装](#安装) · [集成选项](#集成选项) · [实体清单](#实体清单) · [自动化示例](#自动化示例) · [日志与排查](#日志与排查) · [反馈](#反馈与交流)
 
 </div>
 
