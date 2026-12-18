@@ -12,7 +12,7 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.10%2B-41BDF5.svg?style=for-the-badge)](https://www.home-assistant.io/)
 [![Stars](https://img.shields.io/github/stars/MarcPolaris/ZTE-Smart-Router?style=for-the-badge&color=FFD700)](https://github.com/MarcPolaris/ZTE-Smart-Router/stargazers)
 
-[![架构-本地优先-2EA043](https://img.shields.io/badge/架构-本地优先-success?style=flat-square)](#架构)
+[![架构-局域网直连](https://img.shields.io/badge/架构-局域网直连-success?style=flat-square)](#架构)
 [![15开关-57传感器](https://img.shields.io/badge/实体-15%20开关%20·%2057%20传感器-41BDF5?style=flat-square)](#实体清单)
 [![Mesh-主从机](https://img.shields.io/badge/Mesh-主机%20%2B%20从机-7B68EE?style=flat-square)](#适用范围与支持机型)
 [![中/EN](https://img.shields.io/badge/语言-简体中文%20%2F%20English-D29922?style=flat-square)](README.en.md)
