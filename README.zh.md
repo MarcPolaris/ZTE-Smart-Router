@@ -1,5 +1,6 @@
 <div align="center">
 
+<a id="中兴智能路由器"></a>
 # 中兴智能路由器
 
 **Home Assistant 的中兴路由器深度集成**  
@@ -27,6 +28,7 @@
 
 ---
 
+<a id="快速开始"></a>
 ## 🚀 快速开始
 
 三步接入：**添加仓库 → 安装集成 → 添加设备**
@@ -37,6 +39,7 @@
 
 [![在 Marketplace 中打开此仓库](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MarcPolaris&repository=ZTE-Smart-Router&category=integration)
 
+<a id="功能特点"></a>
 ## ✨ 功能特点
 
 | 能力 | 说明 |
@@ -52,6 +55,8 @@
 
 **实体平台**：sensor · switch · button · device_tracker
 
+<a id="工作原理"></a>
+<a id="架构"></a>
 ## 🔌 工作原理
 
 | 配置 | 连接 | 运行 |
@@ -78,6 +83,7 @@ flowchart LR
 
 > 协议逆向自中兴 Vue Web 管理界面的 `?_type=...&_tag=...` 接口——和你的浏览器、中兴 App 用的是同一批接口，不需要上云、不改固件。
 
+<a id="适用范围与支持机型"></a>
 ## 📊 支持机型
 
 **✅ 已实测**（固件 V1.0.0.4B8.8000，Mesh 主机与从机均通过）
@@ -92,6 +98,7 @@ flowchart LR
 
 > 判断标准：管理页面是 Vue 架构、接口形如 `?_type=vueData|hiddenData|vuejsonData&_tag=...`，基本都能用（2022 年后的 Wi-Fi 6 / Wi-Fi 7 机型大多如此）。部分功能会按机型自动降级，例如 MU-MIMO 开关只在路由器提供 Wi-Fi 7 高级特性接口时才创建。**测过能用欢迎[提 issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) 告诉我型号，我把表补上。**
 
+<a id="安装"></a>
 ## 📦 安装
 
 **环境要求**：Home Assistant ≥ 2025.10
@@ -124,6 +131,7 @@ Home Assistant 2026.11 起，HACS 已被内置的 **Marketplace（应用市场�
 >
 > 从本仓库现行 v2.0.x 升级无破坏性变更，重启即可。日志标签统一为 `zte_smart_router`。
 
+<a id="集成选项"></a>
 ## ⚙️ 集成选项
 
 **添加集成**：设置 → 设备与服务 → 添加集成 → ZTE Smart Router
@@ -146,6 +154,7 @@ Home Assistant 2026.11 起，HACS 已被内置的 **Marketplace（应用市场�
 
 > 所有实体都挂在同一个设备下（唯一 ID = 路由器序列号），集成自带品牌图标，设备卡片显示 ZTE 标志。
 
+<a id="实体清单"></a>
 ## 🔍 实体清单
 
 **开关（15 个）**
@@ -180,6 +189,7 @@ Home Assistant 2026.11 起，HACS 已被内置的 **Marketplace（应用市场�
 
 **设备跟踪（每个终端一个）**：`在家` / `离家`，属性含 MAC、IP、主机名、接入方式、频段、RSSI、是否访客、上级 Mesh 节点、上下行流量，以及 App 备注名、IPv6、实时速率等。显示名优先级：路由器备注名 > App 备注 > 设备自报主机名，取不到时沿用最近一次有效名称。
 
+<a id="日志与排查"></a>
 ## 🩺 日志与排查
 
 日志统一带 `custom_components.zte_smart_router` 前缀。排查时开启调试日志：
@@ -211,17 +221,20 @@ logger:
 
 </details>
 
+<a id="文档与更新"></a>
 ## 📚 文档与更新
 
 - [更新日志 CHANGELOG](CHANGELOG.md)
 - Marketplace / HACS 会为本仓库创建一个 update 实体，新版本出现在 **设置 → 更新** 中并附带发布说明；更新集成后需重启 Home Assistant 生效。
 - 卸载：Marketplace 打开仓库页面，右上角三点菜单 → **卸载**；若集成仍在配置中，先在 **设置 → 设备与服务** 删除条目，或直接选「删除并卸载」。
 
+<a id="反馈与交流"></a>
 ## 💬 反馈与交流
 
 - 🐛 **Bug / 新机型适配**：[提交 Issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues)
 - ⭐ **觉得好用**：点一个 Star，让更多人发现这个项目
 
+<a id="致谢与免责"></a>
 ## 🙏 致谢与免责
 
 - 感谢所有在 issue 里反馈实测机型的朋友——支持机型表就是靠大家补起来的。
