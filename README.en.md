@@ -311,8 +311,6 @@ logger:
 ## 🙏 Credits & disclaimer
 
 - Inspired by [juacas/zte_tracker](https://github.com/juacas/zte_tracker) (device tracking for ZTE routers). This project started when I wanted Wi-Fi control and WAN monitoring on top of tracking.
-- Thanks to [jero7me](https://github.com/jero7me) and everyone who reported tested models in [issues](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) — the supported-model table is built from your reports.
-- 5G CPE owners: see [Kajkac/ZTE-MC-Home-assistant-repo](https://github.com/Kajkac/ZTE-MC-Home-assistant-repo).
 - Unofficial and not affiliated with or endorsed by ZTE; trademarks belong to their respective owners. No official support is provided.
 - The protocol is undocumented and may break after a firmware update. Admin session preemption can sign out other sessions, and writing settings from HA and the web console at the same time can overwrite each other — keep a configuration backup and use at your own risk.
 
