@@ -308,6 +308,6 @@ logger:
 
 ---
 
-如果这个项目对你有帮助，欢迎点一个 ⭐ Star
+<p align="center"><sub>如果这个项目对你有帮助，欢迎点一个 ⭐ Star</sub></p>
 
-[⬆ 回到顶部](#中兴智能路由器)
+<p align="center"><a href="#中兴智能路由器">⬆ 回到顶部</a></p>
