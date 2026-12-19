@@ -288,22 +288,26 @@ class ZTERouterClient:
             data = self._decode_body(text)
             error_id = str(data.get("IF_ERRORID", data.get("code", "0")))
             if error_id == ERROR_PAGE_EXPIRED:
-                # token raced (or was rejected): re-login, rotate, retry once
-                _LOGGER.debug("Page expired on POST %s, retrying with fresh token", tag)
-                self.login()
-                self._refresh_token()
-                body["_sessionTOKEN"] = self._token
-                self._last_post_token = self._token
-                response = self._session.post(url, data=body, timeout=self.timeout)
-                data = self._decode_body(response.text)
-                error_id = str(data.get("IF_ERRORID", data.get("code", "0")))
-                if error_id == ERROR_PAGE_EXPIRED:
-                    # some firmware revisions accept the write and only then
-                    # report -1452 (e.g. radio restarts) - let the caller verify
-                    raise ZTECommandError(
-                        f"POST {tag} failed: {data.get('IF_ERRORSTR', 'page expired')} "
-                        f"(id={error_id})"
-                    )
+                # Never resubmit the whole form here: some firmware revisions
+                # apply the write and only then answer -1452 (e.g. radio
+                # restarts), so a blind retry would submit the same
+                # configuration twice. Restore a usable session for the next
+                # request and let the caller decide; set_main_wifi verifies
+                # via read-back, everyone else surfaces the error.
+                _LOGGER.warning(
+                    "Router answered page expired (-1452) for POST %s; "
+                    "not resubmitting the form",
+                    tag,
+                )
+                try:
+                    self.login()
+                    self._refresh_token()
+                except (ZTEAuthError, ZTEConnectionError, requests.RequestException) as err:
+                    _LOGGER.debug("Session refresh after -1452 failed: %s", err)
+                raise ZTECommandError(
+                    f"POST {tag} failed: {data.get('IF_ERRORSTR', 'page expired')} "
+                    f"(id={error_id})"
+                )
             if error_id not in ("0", "SUCC"):
                 raise ZTECommandError(
                     f"POST {tag} failed: {data.get('IF_ERRORSTR', data.get('errPara', error_id))}"
@@ -606,9 +610,9 @@ class ZTERouterClient:
                     "radio_status": instance.get("RadioStatus", "1"),
                     "standard": instance.get("Standard", ""),
                 }
-            elif "_InstID" not in instance and "DualBandSync" in instance:
+            elif "DualBandSync" in instance:
                 wifi["dual_band_sync"] = instance["DualBandSync"] == "1"
-            elif "_InstID" not in instance and "MLOEnable" in instance:
+            elif "MLOEnable" in instance:
                 wifi["mlo_enabled"] = instance["MLOEnable"] == "1"
         for key in ("2.4ghz", "5ghz"):
             radio = radios.get(wifi["main"][key].get("radio_id", ""))
@@ -1178,6 +1182,14 @@ class ZTERouterClient:
         """
         self._ensure_login()
         current = self.get_led_state()
+        # LedSchedule is 0/1/2 on this firmware; an empty read means the
+        # current window could not be read and must not be overwritten with 0
+        if current["mode"] not in ("0", "1", "2") and (
+            open_min is None or close_min is None
+        ):
+            raise ZTECommandError(
+                "Could not read the current LED schedule; refusing to write"
+            )
         form = {
             "LedSchedule": str(mode),
             "LedOpenTime": str(current["open_min"] if open_min is None else open_min),
@@ -1219,10 +1231,25 @@ class ZTERouterClient:
                 aps[iid] = instance
             elif iid in ("DEV.WIFI.RD1", "DEV.WIFI.RD2"):
                 radios[iid] = instance
-            elif "_InstID" not in instance and "DualBandSync" in instance:
+            elif "DualBandSync" in instance:
                 current["dual_band_sync"] = instance["DualBandSync"]
-            elif "_InstID" not in instance and "MLOEnable" in instance:
+            elif "MLOEnable" in instance:
                 current["mlo"] = instance["MLOEnable"]
+
+        # Never build the full WiFi form from an incomplete/garbled read:
+        # writing ESSID="" and default radio fields would take the network
+        # down. Refuse instead of submitting an empty form.
+        if (
+            "DEV.WIFI.AP1" not in aps
+            or "DEV.WIFI.AP5" not in aps
+            or "DEV.WIFI.RD1" not in radios
+            or "DEV.WIFI.RD2" not in radios
+            or not aps["DEV.WIFI.AP1"].get("ESSID")
+            or not aps["DEV.WIFI.AP5"].get("ESSID")
+        ):
+            raise ZTECommandError(
+                "Could not read the current WiFi configuration; refusing to write"
+            )
 
         if "dual_band_sync" in overrides:
             current["dual_band_sync"] = "1" if overrides["dual_band_sync"] else "0"
@@ -1329,6 +1356,17 @@ class ZTERouterClient:
         for instance in data.get("instances", []):
             if instance.get("_InstID") in ("DEV.WIFI.AP2", "DEV.WIFI.AP6"):
                 aps[instance["_InstID"]] = instance
+        # refuse to write from an incomplete read: the form would carry
+        # empty SSIDs/limits and could wipe the guest networks
+        if (
+            "DEV.WIFI.AP2" not in aps
+            or "DEV.WIFI.AP6" not in aps
+            or (enable_2g and not aps["DEV.WIFI.AP2"].get("ESSID"))
+            or (enable_5g and not aps["DEV.WIFI.AP6"].get("ESSID"))
+        ):
+            raise ZTECommandError(
+                "Could not read the current guest WiFi configuration; refusing to write"
+            )
         form: dict[str, Any] = {
             "IF_ACTION": "Apply",
             "_InstID2": "DEV.WIFI.AP2",
@@ -1341,9 +1379,19 @@ class ZTERouterClient:
             "_PSKCONIG6": "N",
         }
         if enable_2g or enable_5g:
-            pwd = self._get_plaintext_password("DEV.WIFI.AP2")
             d, s = _rand_digits(), _rand_digits()
-            enc_pwd = self._encode_para(pwd, d, s)
+            enc_pwd: dict[int, str] = {}
+            for idx, ap_id, enabled in (
+                (2, "DEV.WIFI.AP2", enable_2g),
+                (6, "DEV.WIFI.AP6", enable_5g),
+            ):
+                if not enabled:
+                    continue
+                # Each guest band has its own passphrase. Reading only the
+                # 2.4GHz one (AP2) and reusing it for both bands used to
+                # overwrite the 5GHz guest password on every toggle.
+                pwd = self._get_plaintext_password(ap_id)
+                enc_pwd[idx] = self._encode_para(pwd, d, s)
             for idx, ap_id in ((2, "DEV.WIFI.AP2"), (6, "DEV.WIFI.AP6")):
                 ap = aps.get(ap_id, {})
                 enabled = enable_2g if idx == 2 else enable_5g
@@ -1365,7 +1413,7 @@ class ZTERouterClient:
                             f"_InstID_PSK{idx}": f"{ap_id}.PSK1",
                             f"_WEPCONIG{idx}": "N",
                             f"_PSKCONIG{idx}": "Y",
-                            f"KeyPassphrase{idx}": enc_pwd,
+                            f"KeyPassphrase{idx}": enc_pwd[idx],
                             f"BeaconType{idx}": ap.get("BeaconType", "11iandWPA3"),
                             f"WEPAuthMode{idx}": ap.get("WEPAuthMode", "SharedAuthentication"),
                             f"WEPEncryptionLevel{idx}": ap.get("WEPEncryptionLevel", "40-bit"),
@@ -1386,9 +1434,11 @@ class ZTERouterClient:
         arr = (data.get("data") or {}).get("OBJ_WIFISPECIAL_ID") if isinstance(
             data.get("data"), dict
         ) else data.get("OBJ_WIFISPECIAL_ID")
-        mru = "0"
-        if arr:
-            mru = arr[0].get("MRUEnable", "0")
+        if not arr:
+            raise ZTECommandError(
+                "Could not read the current MU-MIMO configuration; refusing to write"
+            )
+        mru = arr[0].get("MRUEnable", "0")
         form = {
             "IF_ACTION": "Apply",
             "MRUEnable": mru,
