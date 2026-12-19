@@ -1,6 +1,11 @@
 # 更新日志
 
-版本号与 `manifest.json` 中的 `version` 一致，对应 git tag `v2.0.5`。
+版本号与 `manifest.json` 中的 `version` 一致，对应 git tag `v2.0.6`。
+
+## 2.0.6 — 2026-12-19
+
+### 修复
+- 补齐设备跟踪器实体翻译的 `name` 字段（`已连接设备` / `Connected device`），修复 Translation parity 检查失败。
 
 ## 2.0.5 — 2026-12-19
 
