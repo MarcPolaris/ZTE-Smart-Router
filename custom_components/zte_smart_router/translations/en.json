@@ -3,12 +3,12 @@
     "step": {
       "user": {
         "title": "ZTE Smart Router",
-        "description": "Set up your ZTE router. Credentials are the same as the router web console. Leave the device name empty to use the router model and IP.",
+        "description": "Set up your ZTE router. Credentials are the same as the router web console. Leave the project name empty to use the router model and host address.",
         "data": {
           "host": "Host",
           "username": "Username",
           "password": "Password",
-          "name": "Device name (optional)"
+          "name": "Project name (optional)"
         }
       },
       "reauth_confirm": {
@@ -25,8 +25,7 @@
         "data": {
           "host": "Host",
           "username": "Username",
-          "password": "Password",
-          "name": "Device name (optional)"
+          "password": "Password"
         }
       }
     },
@@ -55,6 +54,66 @@
     }
   },
   "entity": {
+    "device_tracker": {
+      "device_tracker": {
+        "state_attributes": {
+          "alias": {
+            "name": "Alias"
+          },
+          "band": {
+            "name": "Band"
+          },
+          "connection_type": {
+            "name": "Connection type"
+          },
+          "device_type": {
+            "name": "Device type"
+          },
+          "down_rate": {
+            "name": "Download rate"
+          },
+          "iface_type": {
+            "name": "Interface type"
+          },
+          "interface": {
+            "name": "Interface"
+          },
+          "ip": {
+            "name": "IP address"
+          },
+          "ipv6": {
+            "name": "IPv6 address"
+          },
+          "ipv6_gua": {
+            "name": "IPv6 global address"
+          },
+          "is_guest": {
+            "name": "Guest network"
+          },
+          "last_connection": {
+            "name": "Last connection"
+          },
+          "mac": {
+            "name": "MAC address"
+          },
+          "parent_device": {
+            "name": "Parent device"
+          },
+          "rssi": {
+            "name": "Signal strength"
+          },
+          "rx_bytes": {
+            "name": "Received bytes"
+          },
+          "tx_bytes": {
+            "name": "Sent bytes"
+          },
+          "up_rate": {
+            "name": "Upload rate"
+          }
+        }
+      }
+    },
     "sensor": {
       "uptime": {
         "name": "Uptime"

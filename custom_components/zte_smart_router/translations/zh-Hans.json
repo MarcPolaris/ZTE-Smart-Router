@@ -3,12 +3,12 @@
     "step": {
       "user": {
         "title": "中兴智能路由器",
-        "description": "配置你的中兴路由器。账号密码与路由器 Web 管理界面一致。设备名称留空则自动使用型号和 IP。",
+        "description": "配置你的中兴路由器。账号密码与路由器 Web 管理界面一致。项目名称留空则自动使用「型号 (主机地址)」。",
         "data": {
           "host": "主机地址",
           "username": "用户名",
           "password": "密码",
-          "name": "设备名称（可选）"
+          "name": "项目名称（可选）"
         }
       },
       "reauth_confirm": {
@@ -25,8 +25,7 @@
         "data": {
           "host": "主机地址",
           "username": "用户名",
-          "password": "密码",
-          "name": "设备名称（可选）"
+          "password": "密码"
         }
       }
     },
@@ -55,6 +54,66 @@
     }
   },
   "entity": {
+    "device_tracker": {
+      "device_tracker": {
+        "state_attributes": {
+          "alias": {
+            "name": "别名"
+          },
+          "band": {
+            "name": "频段"
+          },
+          "connection_type": {
+            "name": "连接类型"
+          },
+          "device_type": {
+            "name": "设备类型"
+          },
+          "down_rate": {
+            "name": "下行速率"
+          },
+          "iface_type": {
+            "name": "接口类型"
+          },
+          "interface": {
+            "name": "接口"
+          },
+          "ip": {
+            "name": "IP 地址"
+          },
+          "ipv6": {
+            "name": "IPv6 地址"
+          },
+          "ipv6_gua": {
+            "name": "IPv6 全局地址"
+          },
+          "is_guest": {
+            "name": "访客网络"
+          },
+          "last_connection": {
+            "name": "最近连接"
+          },
+          "mac": {
+            "name": "MAC 地址"
+          },
+          "parent_device": {
+            "name": "上级设备"
+          },
+          "rssi": {
+            "name": "信号强度"
+          },
+          "rx_bytes": {
+            "name": "接收字节"
+          },
+          "tx_bytes": {
+            "name": "发送字节"
+          },
+          "up_rate": {
+            "name": "上行速率"
+          }
+        }
+      }
+    },
     "sensor": {
       "uptime": {
         "name": "运行时长"

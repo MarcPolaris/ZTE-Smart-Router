@@ -101,6 +101,9 @@ class ZTEDeviceTracker(CoordinatorEntity[ZTEDataUpdateCoordinator], ScannerEntit
     """Representation of a LAN/WiFi device tracked by the ZTE router."""
 
     _attr_should_poll = False
+    # Translate the custom state attributes (mac, ip, band, ...) through
+    # entity.device_tracker.device_tracker.state_attributes.<key>.name
+    _attr_translation_key = "device_tracker"
     # HA 2026.11+ forces scanner entities to be disabled by default; a client
     # tracker is the whole point of this platform, so default to enabled.
     _attr_entity_registry_enabled_default = True

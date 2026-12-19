@@ -27,6 +27,35 @@ class ZTESensorDescription(SensorEntityDescription):
     value_fn: Callable[[dict[str, Any]], Any] = lambda data: None
 
 
+_RATE_UNITS: tuple[tuple[str, float], ...] = (
+    ("tbps", 1_000_000.0),
+    ("gbps", 1_000.0),
+    ("mbps", 1.0),
+    ("kbps", 0.001),
+    ("bps", 0.000001),
+)
+
+
+def _parse_rate(value: Any) -> float | None:
+    """Convert router rate strings ('55.1Kbps', '23.5Mbps') to Mbit/s."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    lowered = text.lower()
+    for suffix, factor in _RATE_UNITS:
+        if lowered.endswith(suffix):
+            try:
+                return round(float(text[: -len(suffix)].strip()) * factor, 4)
+            except ValueError:
+                return None
+    try:
+        return round(float(text), 4)
+    except ValueError:
+        return None
+
+
 def _format_duration(seconds: Any) -> str | None:
     """秒数格式化：≥1 天显示「X天 X小时」，不足 1 天显示「X小时」，不足 1 小时显示「X分钟」。"""
     try:
@@ -191,13 +220,17 @@ SENSORS: tuple[ZTESensorDescription, ...] = (
         key="wan_down_rate",
         translation_key="wan_down_rate",
         icon="mdi:arrow-down-bold",
-        value_fn=lambda d: dig(d, "summary", "wan_down_rate") or "unknown",
+        native_unit_of_measurement=UnitOfDataRate.MEGABITS_PER_SECOND,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: _parse_rate(dig(d, "summary", "wan_down_rate")),
     ),
     ZTESensorDescription(
         key="wan_up_rate",
         translation_key="wan_up_rate",
         icon="mdi:arrow-up-bold",
-        value_fn=lambda d: dig(d, "summary", "wan_up_rate") or "unknown",
+        native_unit_of_measurement=UnitOfDataRate.MEGABITS_PER_SECOND,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: _parse_rate(dig(d, "summary", "wan_up_rate")),
     ),
     ZTESensorDescription(
         key="wan_negotiated_speed",

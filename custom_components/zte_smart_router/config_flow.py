@@ -37,6 +37,11 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 )
 
 
+def _default_title(model: str, host: str) -> str:
+    """Auto-generated entry title used when the user left the name empty."""
+    return f"{model} ({host})"
+
+
 async def validate_input(hass, data):
     """Validate credentials by performing a login."""
     client = None
@@ -79,7 +84,7 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 custom_name = (user_input.get(CONF_NAME) or "").strip()
                 return self.async_create_entry(
                     title=custom_name
-                    or f"{info['model']} ({user_input[CONF_HOST]})",
+                    or _default_title(info["model"], user_input[CONF_HOST]),
                     data=user_input,
                 )
 
@@ -138,17 +143,22 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Update host/credentials in place, e.g. after an IP rotation."""
+        """Update host/credentials in place, e.g. after an IP rotation.
+
+        Renaming lives in the kebab menu only: this flow has no name field
+        and never overwrites a user-chosen (or intentionally cleared) entry
+        name. The only title it may write is refreshing the auto-generated
+        default ``model (host)`` when the host changes, so a stale IP does
+        not linger in the entry list.
+        """
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
         if user_input is not None:
-            data = {
-                **entry.data,
-                CONF_HOST: user_input[CONF_HOST].strip(),
-                CONF_USERNAME: user_input[CONF_USERNAME].strip(),
-                CONF_PASSWORD: user_input[CONF_PASSWORD],
-                CONF_NAME: (user_input.get(CONF_NAME) or "").strip(),
-            }
+            # Drop the legacy name key so no stale name can resurface later.
+            data = {k: v for k, v in entry.data.items() if k != CONF_NAME}
+            data[CONF_HOST] = user_input[CONF_HOST].strip()
+            data[CONF_USERNAME] = user_input[CONF_USERNAME].strip()
+            data[CONF_PASSWORD] = user_input[CONF_PASSWORD]
             try:
                 info = await validate_input(self.hass, data)
             except ZTEAuthError:
@@ -170,9 +180,19 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ):
                     errors["base"] = "wrong_device"
                 else:
-                    title = data[CONF_NAME] or f"{info['model']} ({data[CONF_HOST]})"
+                    old_host = entry.data.get(CONF_HOST)
+                    new_title: str | None = None
+                    # Refresh the auto-generated default only; a custom or
+                    # cleared title is never touched.
+                    if (
+                        old_host
+                        and entry.title == _default_title(info["model"], old_host)
+                    ):
+                        new_title = _default_title(info["model"], data[CONF_HOST])
                     self.hass.config_entries.async_update_entry(
-                        entry, data=data, title=title
+                        entry,
+                        data=data,
+                        **({"title": new_title} if new_title else {}),
                     )
                     await self.hass.config_entries.async_reload(entry.entry_id)
                     return self.async_abort(reason="reconfigure_successful")
@@ -191,9 +211,6 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Required(
                         CONF_PASSWORD,
                         default=entry.data.get(CONF_PASSWORD, DEFAULT_PASSWORD),
-                    ): str,
-                    vol.Optional(
-                        CONF_NAME, default=entry.data.get(CONF_NAME, "")
                     ): str,
                 }
             ),
