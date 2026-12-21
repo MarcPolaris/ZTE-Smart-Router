@@ -32,14 +32,13 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         vol.Required(CONF_HOST, default=DEFAULT_HOST): str,
         vol.Required(CONF_USERNAME, default=DEFAULT_USERNAME): str,
         vol.Required(CONF_PASSWORD, default=DEFAULT_PASSWORD): str,
-        vol.Optional(CONF_NAME, default=""): str,
     }
 )
 
 
-def _default_title(model: str, host: str) -> str:
-    """Auto-generated entry title used when the user left the name empty."""
-    return f"{model} ({host})"
+def _default_title(host: str, model: str) -> str:
+    """Auto-generated entry title: host address followed by the full model."""
+    return f"{host} ({model})"
 
 
 async def validate_input(hass, data):
@@ -81,10 +80,8 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 await self.async_set_unique_id(info["serial_number"])
                 self._abort_if_unique_id_configured()
-                custom_name = (user_input.get(CONF_NAME) or "").strip()
                 return self.async_create_entry(
-                    title=custom_name
-                    or _default_title(info["model"], user_input[CONF_HOST]),
+                    title=_default_title(user_input[CONF_HOST], info["model"]),
                     data=user_input,
                 )
 
@@ -145,11 +142,10 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         """Update host/credentials in place, e.g. after an IP rotation.
 
-        Renaming lives in the kebab menu only: this flow has no name field
-        and never overwrites a user-chosen (or intentionally cleared) entry
-        name. The only title it may write is refreshing the auto-generated
-        default ``model (host)`` when the host changes, so a stale IP does
-        not linger in the entry list.
+        This flow has no name field: the entry title is always derived from
+        the current host and model (``host (model)``), so a renamed or
+        cleared title is also refreshed. Renames via the kebab menu are
+        preserved until the entry is reconfigured.
         """
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
@@ -180,19 +176,12 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ):
                     errors["base"] = "wrong_device"
                 else:
-                    old_host = entry.data.get(CONF_HOST)
-                    new_title: str | None = None
-                    # Refresh the auto-generated default only; a custom or
-                    # cleared title is never touched.
-                    if (
-                        old_host
-                        and entry.title == _default_title(info["model"], old_host)
-                    ):
-                        new_title = _default_title(info["model"], data[CONF_HOST])
+                    # Always derive the title from the current host + model;
+                    # old-format, custom and cleared titles all refresh.
                     self.hass.config_entries.async_update_entry(
                         entry,
                         data=data,
-                        **({"title": new_title} if new_title else {}),
+                        title=_default_title(data[CONF_HOST], info["model"]),
                     )
                     await self.hass.config_entries.async_reload(entry.entry_id)
                     return self.async_abort(reason="reconfigure_successful")
