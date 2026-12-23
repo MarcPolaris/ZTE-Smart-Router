@@ -209,7 +209,7 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class ZTEOptionsFlowHandler(config_entries.OptionsFlow):
-    """Handle options: device name, refresh speed."""
+    """Handle options: refresh intervals."""
 
     async def async_step_init(self, user_input=None) -> FlowResult:
         if user_input is not None:
@@ -217,10 +217,8 @@ class ZTEOptionsFlowHandler(config_entries.OptionsFlow):
         entry = self.config_entry
         current_interval = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         current_full = entry.options.get(CONF_FULL_INTERVAL, DEFAULT_FULL_INTERVAL)
-        current_name = entry.options.get(CONF_NAME, "")
         schema = vol.Schema(
             {
-                vol.Optional(CONF_NAME, default=current_name): str,
                 vol.Required(CONF_SCAN_INTERVAL, default=current_interval): vol.All(
                     vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)
                 ),

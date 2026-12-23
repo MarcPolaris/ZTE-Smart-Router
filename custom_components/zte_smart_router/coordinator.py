@@ -14,7 +14,6 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .const import (
     CONF_FULL_INTERVAL,
-    CONF_NAME,
     CONF_SCAN_INTERVAL,
     DEFAULT_FULL_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
@@ -64,14 +63,11 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @property
     def device_name(self) -> str:
-        """Device name, overridable from the options flow.
+        """Device name from the router's reported model.
 
-        Short default (model only): the IP lives in the entry title, not in
-        the device name, so entity ids stay like sensor.zxslc_sr7310_wifi_2g_rate.
+        Rename the device in Home Assistant's device dialog (name_by_user);
+        the options flow no longer carries a device name field.
         """
-        custom = (self.entry.options.get(CONF_NAME) or "").strip()
-        if custom:
-            return custom
         return self.device_info_state.get("model") or "ZTE Router"
 
     def _is_slow_cycle(self) -> bool:

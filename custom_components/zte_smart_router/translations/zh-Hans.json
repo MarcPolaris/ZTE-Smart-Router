@@ -46,7 +46,6 @@
         "title": "中兴智能路由器选项",
         "data": {
           "scan_interval": "状态轮询间隔（秒）",
-          "name": "设备名称",
           "full_interval": "完整刷新间隔（秒，设备列表/拓扑）"
         }
       }

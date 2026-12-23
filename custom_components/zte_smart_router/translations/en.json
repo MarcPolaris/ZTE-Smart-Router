@@ -46,7 +46,6 @@
         "title": "ZTE Smart Router options",
         "data": {
           "scan_interval": "State polling interval (seconds)",
-          "name": "Device name",
           "full_interval": "Full refresh interval (seconds)"
         }
       }
