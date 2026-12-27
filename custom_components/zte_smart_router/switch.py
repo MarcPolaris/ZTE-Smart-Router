@@ -8,14 +8,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, KEY_MUMIMO
-from .coordinator import ZTEDataUpdateCoordinator
+from .const import KEY_MUMIMO
+from .coordinator import ZTEConfigEntry, ZTEDataUpdateCoordinator
 from .entity import ZTEEntity, build_device_info, dig
 from .zte_client import ZTECommandError, ZTEConnectionError
 
@@ -162,10 +161,10 @@ MAIN_WIFI_OVERRIDES: dict[str, dict[str, Any]] = {
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: ZTEConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: ZTEDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     async_add_entities(
         [ZTEPauseSwitch(coordinator), ZTELedSwitch(coordinator), ZTEUpnpSwitch(coordinator)]
         + [ZTESwitch(coordinator, desc) for desc in SWITCHES]
@@ -319,7 +318,7 @@ class ZTESwitch(ZTEEntity, SwitchEntity):
                 await self.hass.async_add_executor_job(client.set_mumimo, False)
         except ZTECommandError as err:
             raise HomeAssistantError(str(err)) from err
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_request_full_refresh()
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._run(self.entity_description.turn_on_fn, True)
@@ -387,7 +386,7 @@ class ZTELedSwitch(ZTEEntity, SwitchEntity):
             self._optimistic = None
             self.async_write_ha_state()
             raise HomeAssistantError(str(err)) from err
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_request_full_refresh()
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -443,7 +442,7 @@ class ZTEUpnpSwitch(ZTEEntity, SwitchEntity):
             self._optimistic = None
             self.async_write_ha_state()
             raise HomeAssistantError(str(err)) from err
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_request_full_refresh()
 
     @callback
     def _handle_coordinator_update(self) -> None:
