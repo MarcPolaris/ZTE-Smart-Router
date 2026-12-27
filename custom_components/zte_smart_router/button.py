@@ -9,13 +9,11 @@ from homeassistant.components.button import (
     ButtonEntity,
     ButtonEntityDescription,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
-from .coordinator import ZTEDataUpdateCoordinator
+from .coordinator import ZTEConfigEntry, ZTEDataUpdateCoordinator
 from .entity import ZTEEntity
 from .zte_client import ZTECommandError
 
@@ -38,10 +36,10 @@ BUTTONS: tuple[ZTEButtonDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: ZTEConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: ZTEDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     async_add_entities(ZTEButton(coordinator, desc) for desc in BUTTONS)
 
 

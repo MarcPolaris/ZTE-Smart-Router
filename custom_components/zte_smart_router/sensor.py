@@ -12,13 +12,11 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory, UnitOfDataRate, UnitOfInformation
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
-from .coordinator import ZTEDataUpdateCoordinator
+from .coordinator import ZTEConfigEntry, ZTEDataUpdateCoordinator
 from .entity import ZTEEntity, dig
 
 
@@ -475,10 +473,10 @@ SENSORS: tuple[ZTESensorDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: ZTEConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: ZTEDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     async_add_entities(
         ZTESensor(coordinator, description) for description in SENSORS
     )

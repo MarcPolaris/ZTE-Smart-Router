@@ -4,14 +4,13 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER
-from .coordinator import ZTEDataUpdateCoordinator
+from .coordinator import ZTEConfigEntry, ZTEDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,7 +59,7 @@ def build_client_device_info(coordinator: ZTEDataUpdateCoordinator) -> DeviceInf
 
 @callback
 def async_register_main_device(
-    hass: HomeAssistant, entry: ConfigEntry, coordinator: ZTEDataUpdateCoordinator
+    hass: HomeAssistant, entry: ZTEConfigEntry, coordinator: ZTEDataUpdateCoordinator
 ) -> None:
     """Create the router device before the platforms load.
 
