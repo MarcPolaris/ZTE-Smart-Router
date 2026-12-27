@@ -1,6 +1,23 @@
 # 更新日志
 
-版本号与 `manifest.json` 中的 `version` 一致，对应 git tag `v2.0.8`。
+版本号与 `manifest.json` 中的 `version` 一致，对应 git tag `v2.0.9`。
+
+## 2.0.9 — 2026-12-27
+
+### 修复
+- **认证错误分层**：新增 `ZTECredentialsError`，仅账号密码被拒才触发重新认证；路由器重启中、会话抢占失败、重登冷却等临时故障改为 `ConfigEntryNotReady` / `UpdateFailed` 下轮重试，不再误弹重填密码窗口。
+- **重新认证核对设备身份**：reauth 与 reconfigure 共用序列号校验，防止 IP 变动或填错目标时把凭据写到另一台路由器条目上。
+- **轮询整体超时预算**：快档 12 秒、全量 25 秒，超时即停止本轮并保留已有数据，避免串行请求级联失败或堵住控制写入。
+- **Mesh 从机判定延后**：拓扑未读到时暂不建 tracker，等拿到拓扑后再决定，避免从机与主路由 MAC 冲突；长期未出现的客户端实体会逐步清理。
+
+### 变更
+- **快轮询减负**：只保留 WAN / 主 Wi-Fi / 访客 Wi-Fi / 实时汇总（6 个请求），LED、UPnP、Wi-Fi 5 兼容、MU-MIMO 移到慢档；开关写入后立即强制全量回读，响应不变。
+- **过期数据不再假活**：按顶层 key 记录成功时间，超过 90 秒未读成功即丢弃，实体转为 unknown 而不是长期显示旧值。
+- **HA 现代化**：全平台改用 typed `ConfigEntry` + `entry.runtime_data`，移除 `hass.data[DOMAIN]`；修正 `const.py` 中与 5 秒默认轮询矛盾的注释。
+
+### 工程化
+- 新增 `tests/` 单元测试（23 项）与最小 HA stub，覆盖认证分层、`-1452` 不重放、预算耗尽、重登冷却、快档端点、数据过期、序列号校验、Mesh 角色。
+- 新增 `ruff.toml` 与 `.github/workflows/tests.yml`；本地 `py_compile`、`ruff`、`unittest`、翻译一致性检查全部通过。
 
 ## 2.0.8 — 2026-12-23
 
