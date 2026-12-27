@@ -45,6 +45,8 @@ import re
 import threading
 import time
 import xml.etree.ElementTree as ET
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 from urllib.parse import unquote
 
@@ -118,11 +120,19 @@ COMPAT_INST_5G = "DEV.WIFI.AP7"
 
 
 class ZTEAuthError(Exception):
-    """Authentication failed."""
+    """Session/authentication problem; may be transient (reboot, preemption)."""
+
+
+class ZTECredentialsError(ZTEAuthError):
+    """Username or password was rejected by the router."""
 
 
 class ZTEConnectionError(Exception):
     """Cannot reach the router."""
+
+
+class ZTEPollBudgetExhausted(ZTEConnectionError):
+    """The current polling round ran out of its time budget."""
 
 
 class ZTECommandError(Exception):
@@ -144,6 +154,13 @@ class ZTERouterClient:
 
     All methods are blocking; the integration runs them in executors.
     """
+
+    # Ceiling for a whole polling round. Individual requests normally take
+    # ~0.2s, so these budgets only bite when the router hangs: without them,
+    # 22 serial requests at 15s each could block a coordinator cycle for
+    # minutes and queue every write behind ``_lock``.
+    FAST_POLL_BUDGET: float = 12.0
+    FULL_POLL_BUDGET: float = 25.0
 
     def __init__(
         self,
@@ -185,10 +202,33 @@ class ZTERouterClient:
         # request interleaved with a background poll would otherwise submit a
         # stale _sessionTOKEN and fail with -1452 ("页面过期").
         self._lock = threading.RLock()
+        # Thread-local deadline so a polling budget only constrains the
+        # executor thread running that poll, never a concurrent user action.
+        self._local = threading.local()
 
     # ------------------------------------------------------------------
     # low level helpers
     # ------------------------------------------------------------------
+    @contextmanager
+    def _poll_budget(self, budget: float) -> Iterator[None]:
+        """Limit the total wall time of all requests in one polling round."""
+        previous = getattr(self._local, "deadline", None)
+        self._local.deadline = time.monotonic() + budget
+        try:
+            yield
+        finally:
+            self._local.deadline = previous
+
+    def _request_timeout(self) -> float:
+        """Per-request timeout capped by the remaining polling budget."""
+        deadline = getattr(self._local, "deadline", None)
+        if deadline is None:
+            return self.timeout
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ZTEPollBudgetExhausted("Polling budget exhausted")
+        return min(self.timeout, remaining)
+
     def _capture_token(self, response: requests.Response, *_args, **_kwargs):
         token = response.headers.get("X_XSRF_TOKEN")
         if token:
@@ -250,13 +290,13 @@ class ZTERouterClient:
     def _get(self, tag: str, rtype: str = T_VUE) -> dict[str, Any]:
         url = f"{self.base_url}/?_type={rtype}&_tag={tag}&_={int(time.time() * 1000)}"
         with self._lock:
-            response = self._session.get(url, timeout=self.timeout)
+            response = self._session.get(url, timeout=self._request_timeout())
             text = response.text
             if self._is_html(text):
                 # session lost -> re-login once
                 _LOGGER.debug("Session lost while GET %s, re-logging in", tag)
                 self.login()
-                response = self._session.get(url, timeout=self.timeout)
+                response = self._session.get(url, timeout=self._request_timeout())
                 text = response.text
                 if self._is_html(text):
                     raise ZTEConnectionError(f"GET {tag} returned login page")
@@ -274,14 +314,14 @@ class ZTERouterClient:
             # token the router will use to encrypt GetPassword payloads in
             # this request (may change on the internal retries below)
             self._last_post_token = self._token
-            response = self._session.post(url, data=body, timeout=self.timeout)
+            response = self._session.post(url, data=body, timeout=self._request_timeout())
             text = response.text
             if self._is_html(text):
                 self.login()
                 self._refresh_token()
                 body["_sessionTOKEN"] = self._token
                 self._last_post_token = self._token
-                response = self._session.post(url, data=body, timeout=self.timeout)
+                response = self._session.post(url, data=body, timeout=self._request_timeout())
                 text = response.text
                 if self._is_html(text):
                     raise ZTEConnectionError(f"POST {tag} returned login page")
@@ -325,7 +365,7 @@ class ZTERouterClient:
             self._token = ""
             token_url = f"{self.base_url}/?_type={T_LOGIN_SCENE}&_tag={TAG_LOGIN_TOKEN}"
             try:
-                token_data = self._session.get(token_url, timeout=self.timeout).json()
+                token_data = self._session.get(token_url, timeout=self._request_timeout()).json()
             except (requests.RequestException, ValueError) as err:
                 raise ZTEConnectionError(f"Cannot reach router {self.host}: {err}") from err
             login_token = token_data.get("logintoken", "")
@@ -341,7 +381,7 @@ class ZTERouterClient:
             }
             login_url = f"{self.base_url}/?_type={T_LOGIN}&_tag={TAG_LOGIN_ENTRY}"
             try:
-                result = self._session.post(login_url, data=form, timeout=self.timeout).json()
+                result = self._session.post(login_url, data=form, timeout=self._request_timeout()).json()
             except (requests.RequestException, ValueError) as err:
                 raise ZTEConnectionError(f"Login request failed: {err}") from err
             self._token = result.get("sess_token", self._token)
@@ -351,18 +391,18 @@ class ZTERouterClient:
                 self._session.post(
                     f"{self.base_url}/",
                     data={"action": "preempt_cancel", "_sessionTOKEN": self._token},
-                    timeout=self.timeout,
+                    timeout=self._request_timeout(),
                 )
                 preempt = self._session.post(
                     f"{self.base_url}/?_type={T_LOGIN}&_tag={TAG_LOGIN_PREEMPT}",
                     data={"preempt_sessid": self._token, "action": "preempt"},
-                    timeout=self.timeout,
+                    timeout=self._request_timeout(),
                 ).json()
                 if not preempt.get("login_need_refresh"):
                     raise ZTEAuthError("Preempting the existing admin session failed")
                 self._token = preempt.get("sess_token", self._token)
             elif not result.get("login_need_refresh"):
-                raise ZTEAuthError("Login failed, check username/password")
+                raise ZTECredentialsError("Login failed, check username/password")
             self._logged_in = True
             self._token_from_login = True
             _LOGGER.debug("Logged in to %s", self.host)
@@ -1098,34 +1138,34 @@ class ZTERouterClient:
         self._post(TAG_WIFI_COMPAT, form)
 
     def poll_fast(self) -> dict[str, Any]:
-        """Fetch only the fast-changing endpoints (WiFi, WAN, MU-MIMO).
+        """Fetch only the fast-changing endpoints (WAN, WiFi, live summary).
 
         Used on the short polling cycle so that toggles made in the router web
         UI or the ZTE app are reflected in Home Assistant within seconds.
+        LED, UPnP, Wi-Fi 5 compatibility and MU-MIMO only change when one of
+        our switches is toggled; they belong to the slow tier and a switch
+        write forces a full refresh, so polling them every 5s would only
+        compete with the browser/admin app for the single management session.
         """
         state: dict[str, Any] = {}
         readers = {
             "wan": self.get_wan_status,
             "wifi": self.get_wifi_status,
             "guest_wifi": self.get_guest_wifi_status,
-            "wifi_compat": self.get_wifi_compat,
-            "led": self.get_led_state,
-            "upnp": self.get_upnp_state,
             # WAN live rates need fast refresh; per-client details (alias,
             # IPv6, live rates) change slowly and cost an extra request every
             # cycle, so they are read on the slow tier instead.
             "summary": self.get_router_summary,
         }
-        for key, reader in readers.items():
-            try:
-                state[key] = reader()
-            except (ZTEConnectionError, ZTECommandError, ValueError, TypeError) as err:
-                _LOGGER.debug("Fast poll failed for %s: %s", key, err)
-        state["mumimo"] = None
-        try:
-            state["mumimo"] = self.get_mumimo_status()
-        except (ZTEConnectionError, ZTECommandError, ValueError, TypeError) as err:
-            _LOGGER.debug("MU-MIMO endpoint unavailable: %s", err)
+        with self._poll_budget(self.FAST_POLL_BUDGET):
+            for key, reader in readers.items():
+                try:
+                    state[key] = reader()
+                except ZTEPollBudgetExhausted as err:
+                    _LOGGER.debug("Fast poll budget exhausted after %s: %s", key, err)
+                    break
+                except (ZTEConnectionError, ZTECommandError, ValueError, TypeError) as err:
+                    _LOGGER.debug("Fast poll failed for %s: %s", key, err)
         return state
 
     def poll_all(self) -> dict[str, Any]:
@@ -1153,19 +1193,27 @@ class ZTERouterClient:
             "pctrl": self.get_parental_count,
             "fwver": self.get_firmware_date,
         }
-        for key, reader in readers.items():
-            try:
-                state[key] = reader()
-            except (ZTEConnectionError, ZTECommandError, ValueError, TypeError) as err:
-                # leave the key out entirely: the coordinator merges onto the
-                # previous payload, so a single failed endpoint keeps the last
-                # known value instead of flashing its entities "unavailable"
-                _LOGGER.warning("Failed to read %s: %s", key, err)
-        state["mumimo"] = None
-        try:
-            state["mumimo"] = self.get_mumimo_status()
-        except (ZTEConnectionError, ZTECommandError, ValueError, TypeError) as err:
-            _LOGGER.debug("MU-MIMO endpoint unavailable: %s", err)
+        with self._poll_budget(self.FULL_POLL_BUDGET):
+            for key, reader in readers.items():
+                try:
+                    state[key] = reader()
+                except ZTEPollBudgetExhausted as err:
+                    # Stop hammering a hung router; the coordinator keeps the
+                    # last known value for all remaining keys.
+                    _LOGGER.debug("Full poll budget exhausted after %s: %s", key, err)
+                    break
+                except (ZTEConnectionError, ZTECommandError, ValueError, TypeError) as err:
+                    # leave the key out entirely: the coordinator merges onto the
+                    # previous payload, so a single failed endpoint keeps the last
+                    # known value instead of flashing its entities "unavailable"
+                    _LOGGER.warning("Failed to read %s: %s", key, err)
+            else:
+                try:
+                    state["mumimo"] = self.get_mumimo_status()
+                except ZTEPollBudgetExhausted as err:
+                    _LOGGER.debug("Full poll budget exhausted before MU-MIMO: %s", err)
+                except (ZTEConnectionError, ZTECommandError, ValueError, TypeError) as err:
+                    _LOGGER.debug("MU-MIMO endpoint unavailable: %s", err)
         return state
 
     # ------------------------------------------------------------------

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from datetime import timedelta
 from typing import Any
 
@@ -21,9 +22,20 @@ from .const import (
     KEY_DEVICE,
     KEY_LAN_DEVICES,
 )
-from .zte_client import ZTEAuthError, ZTECommandError, ZTEConnectionError, ZTERouterClient
+from .zte_client import (
+    ZTEAuthError,
+    ZTECommandError,
+    ZTEConnectionError,
+    ZTECredentialsError,
+    ZTERouterClient,
+)
 
 _LOGGER = logging.getLogger(__name__)
+
+# A top-level key whose reader has not succeeded for this long is dropped
+# instead of being shown indefinitely as a stale value. Default full cycle is
+# 30s, so 90s tolerates two missed full cycles.
+STALE_KEY_AFTER: float = 90.0
 
 
 class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -53,6 +65,10 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # automation) would build their form from the same stale snapshot
         # and the later submission would silently undo the earlier one
         self._apply_lock = asyncio.Lock()
+        # monotonic timestamp of the last successful read per top-level data key
+        self._key_ts: dict[str, float] = {}
+        # set by async_request_full_refresh() after a switch write
+        self._force_full = False
         full_interval = entry.options.get(CONF_FULL_INTERVAL, DEFAULT_FULL_INTERVAL)
         self._slow_every = max(1, round(full_interval / max(1, scan_interval)))
 
@@ -78,26 +94,54 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return self._cycle % self._slow_every == 0
 
     async def _async_update_data(self) -> dict[str, Any]:
+        full = self._force_full or self._is_slow_cycle()
+        self._force_full = False
         try:
-            if self._is_slow_cycle():
+            if full:
                 # merge instead of replace: a full poll that skips (or fails on)
                 # one endpoint must not wipe that key, otherwise every entity
                 # bound to it flashes "unavailable" until the next fast poll
-                slow = await self.hass.async_add_executor_job(self.client.poll_all)
-                data = dict(self.data or {})
-                data.update(slow)
-                self._rebuild_lan_index(data)
-                return data
-            fast = await self.hass.async_add_executor_job(self.client.poll_fast)
+                fresh = await self.hass.async_add_executor_job(self.client.poll_all)
+            else:
+                fresh = await self.hass.async_add_executor_job(self.client.poll_fast)
             data = dict(self.data or {})
-            data.update(fast)
+            self._merge_fresh(data, fresh)
+            self._prune_stale(data)
             self._rebuild_lan_index(data)
             return data
-        except ZTEAuthError as err:
-            # surface the reauth flow instead of a plain update failure
+        except ZTECredentialsError as err:
+            # Only a real username/password rejection should trigger reauth.
             raise ConfigEntryAuthFailed(f"Authentication error: {err}") from err
-        except (ZTEConnectionError, ZTECommandError) as err:
+        except (ZTEAuthError, ZTEConnectionError, ZTECommandError) as err:
+            # Transient session loss (reboot, preemption, cooldown) is a normal
+            # update failure; forcing reauth here asks the user to retype a
+            # perfectly valid password.
             raise UpdateFailed(f"Error communicating with router: {err}") from err
+
+    def _merge_fresh(self, data: dict[str, Any], fresh: dict[str, Any]) -> None:
+        now = time.monotonic()
+        for key, value in fresh.items():
+            data[key] = value
+            self._key_ts[key] = now
+
+    def _prune_stale(self, data: dict[str, Any]) -> None:
+        now = time.monotonic()
+        expired = [key for key, ts in self._key_ts.items() if now - ts > STALE_KEY_AFTER]
+        for key in expired:
+            self._key_ts.pop(key, None)
+            data.pop(key, None)
+        if expired:
+            _LOGGER.warning("Dropping stale router data: %s", ", ".join(sorted(expired)))
+
+    async def async_request_full_refresh(self) -> None:
+        """Force the next refresh to read every endpoint.
+
+        Switch writes call this so the authoritative state of slow-tier
+        endpoints (LED, UPnP, Wi-Fi 5 compatibility, MU-MIMO) is read back
+        immediately instead of waiting for the next full cycle.
+        """
+        self._force_full = True
+        await self.async_request_refresh()
 
     def _rebuild_lan_index(self, data: dict[str, Any]) -> None:
         self._lan_index = {
@@ -142,6 +186,10 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Restart scheduled polling with the configured intervals."""
         scan_interval = self.entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         self._cycle = 0
+        self._force_full = True
         self.update_interval = timedelta(seconds=scan_interval)
         self.hass.async_create_task(self.async_request_refresh())
         _LOGGER.info("Polling resumed for %s", self.name)
+
+
+type ZTEConfigEntry = ConfigEntry[ZTEDataUpdateCoordinator]

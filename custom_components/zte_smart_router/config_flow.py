@@ -23,7 +23,12 @@ from .const import (
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 )
-from .zte_client import ZTEAuthError, ZTEConnectionError, ZTERouterClient
+from .zte_client import (
+    ZTEAuthError,
+    ZTEConnectionError,
+    ZTECredentialsError,
+    ZTERouterClient,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,6 +44,20 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 def _default_title(host: str, model: str) -> str:
     """Auto-generated entry title: host address followed by the full model."""
     return f"{host} ({model})"
+
+
+def _serial_matches(entry: config_entries.ConfigEntry, serial: str) -> bool:
+    """Check the router identity when the entry is keyed by a serial number.
+
+    Very old entries may be keyed by the old host; in that case a rotation
+    cannot be verified and the check is skipped.
+    """
+    expected = entry.unique_id
+    return not (
+        expected
+        and expected != entry.data.get(CONF_HOST)
+        and serial != expected
+    )
 
 
 async def validate_input(hass, data):
@@ -70,9 +89,9 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             try:
                 info = await validate_input(self.hass, user_input)
-            except ZTEAuthError:
+            except ZTECredentialsError:
                 errors["base"] = "invalid_auth"
-            except ZTEConnectionError:
+            except (ZTEAuthError, ZTEConnectionError):
                 errors["base"] = "cannot_connect"
             except Exception:  # noqa: BLE001
                 _LOGGER.exception("Unexpected exception in config flow")
@@ -109,18 +128,21 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = {**reauth_entry.data, **user_input}
             try:
-                await validate_input(self.hass, data)
-            except ZTEAuthError:
+                info = await validate_input(self.hass, data)
+            except ZTECredentialsError:
                 errors["base"] = "invalid_auth"
-            except ZTEConnectionError:
+            except (ZTEAuthError, ZTEConnectionError):
                 errors["base"] = "cannot_connect"
             except Exception:  # noqa: BLE001
                 _LOGGER.exception("Unexpected exception in reauth flow")
                 errors["base"] = "unknown"
             else:
-                self.hass.config_entries.async_update_entry(reauth_entry, data=data)
-                await self.hass.config_entries.async_reload(reauth_entry.entry_id)
-                return self.async_abort(reason="reauth_successful")
+                if not _serial_matches(reauth_entry, info["serial_number"]):
+                    errors["base"] = "wrong_device"
+                else:
+                    self.hass.config_entries.async_update_entry(reauth_entry, data=data)
+                    await self.hass.config_entries.async_reload(reauth_entry.entry_id)
+                    return self.async_abort(reason="reauth_successful")
 
         return self.async_show_form(
             step_id="reauth_confirm",
@@ -157,23 +179,15 @@ class ZTERouterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data[CONF_PASSWORD] = user_input[CONF_PASSWORD]
             try:
                 info = await validate_input(self.hass, data)
-            except ZTEAuthError:
+            except ZTECredentialsError:
                 errors["base"] = "invalid_auth"
-            except ZTEConnectionError:
+            except (ZTEAuthError, ZTEConnectionError):
                 errors["base"] = "cannot_connect"
             except Exception:  # noqa: BLE001
                 _LOGGER.exception("Unexpected exception in reconfigure flow")
                 errors["base"] = "unknown"
             else:
-                expected = entry.unique_id
-                # Only enforce the identity check when the entry was really
-                # keyed by a serial number. Very old entries may be keyed by
-                # the old host, in which case a rotation cannot be verified.
-                if (
-                    expected
-                    and expected != entry.data.get(CONF_HOST)
-                    and info["serial_number"] != expected
-                ):
+                if not _serial_matches(entry, info["serial_number"]):
                     errors["base"] = "wrong_device"
                 else:
                     # Always derive the title from the current host + model;

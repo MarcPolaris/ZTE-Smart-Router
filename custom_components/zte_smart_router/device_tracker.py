@@ -6,14 +6,13 @@ import logging
 from typing import Any
 
 from homeassistant.components.device_tracker import ScannerEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, KEY_TOPOLOGY
-from .coordinator import ZTEDataUpdateCoordinator
+from .const import KEY_TOPOLOGY
+from .coordinator import ZTEConfigEntry, ZTEDataUpdateCoordinator
 from .entity import build_client_device_info
 
 _LOGGER = logging.getLogger(__name__)
@@ -27,8 +26,18 @@ def _is_ip_address(value: str) -> bool:
     return True
 
 
-def _is_mesh_controller(coordinator: ZTEDataUpdateCoordinator) -> bool:
-    """True when this entry's router is the mesh controller.
+# How many coordinator updates to wait for topology before falling back to
+# the classic "track my own LAN" behavior. Topology is a slow-tier endpoint,
+# so a transient first-poll failure should not make a mesh slave steal the
+# controller's device_tracker entities.
+MAX_TOPOLOGY_CHECKS = 6
+
+
+def _is_mesh_controller(coordinator: ZTEDataUpdateCoordinator) -> bool | None:
+    """True when this entry's router is the mesh controller, False for a slave.
+
+    Returns None when topology has not been read yet, so the caller can wait
+    instead of guessing on the first poll.
 
     In a mesh every node's LAN list contains the whole network, but only
     the controller carries the user-set device names (DevName). HA 2026.12
@@ -42,11 +51,15 @@ def _is_mesh_controller(coordinator: ZTEDataUpdateCoordinator) -> bool:
     to compare against and the node builds its own trackers, instead of
     silently producing none.
     """
-    topo = (coordinator.data or {}).get(KEY_TOPOLOGY) or {}
+    data = coordinator.data or {}
+    if KEY_TOPOLOGY not in data:
+        return None
+    topo = data.get(KEY_TOPOLOGY) or {}
+    if "controller" not in topo:
+        return None
     ctrl_ip = str(((topo.get("controller") or {}).get("ip") or "")).strip()
     if not ctrl_ip:
-        # no topology info (standalone router or fetch hiccup): keep the
-        # classic behavior and let this entry track its own LAN
+        # standalone router: no controller above this node
         return True
     host = str(coordinator.entry.data[CONF_HOST]).strip()
     if not _is_ip_address(host) or not _is_ip_address(ctrl_ip):
@@ -69,18 +82,35 @@ def _is_mesh_controller(coordinator: ZTEDataUpdateCoordinator) -> bool:
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: ZTEConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up device trackers for all known LAN devices."""
-    coordinator: ZTEDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
-    if not _is_mesh_controller(coordinator):
-        return
+    coordinator: ZTEDataUpdateCoordinator = entry.runtime_data
+    decision: bool | None = None
+    topology_checks = 0
     known_macs: set[str] = set()
 
     @callback
     def async_update_trackers() -> None:
-        """Add trackers for newly seen devices."""
+        """Add trackers for newly seen devices once the mesh role is known."""
+        nonlocal decision, topology_checks
+        if decision is None:
+            role = _is_mesh_controller(coordinator)
+            if role is None:
+                topology_checks += 1
+                if topology_checks < MAX_TOPOLOGY_CHECKS:
+                    return
+                _LOGGER.debug(
+                    "Topology unavailable after %s checks; falling back to "
+                    "building device trackers for this entry",
+                    topology_checks,
+                )
+                decision = True
+            else:
+                decision = role
+            if not decision:
+                return
         new_entities = []
         for device in coordinator.lan_devices:
             mac = device.get("mac")
