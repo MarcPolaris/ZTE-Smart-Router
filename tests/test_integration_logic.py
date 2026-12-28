@@ -17,9 +17,6 @@ from custom_components.zte_smart_router.coordinator import (  # noqa: E402
     STALE_KEY_AFTER,
     ZTEDataUpdateCoordinator,
 )
-from custom_components.zte_smart_router.device_tracker import (  # noqa: E402
-    _is_mesh_controller,
-)
 
 
 class CoordinatorStalenessTests(unittest.TestCase):
@@ -74,36 +71,45 @@ class SerialCheckTests(unittest.TestCase):
 
 
 class MeshRoleTests(unittest.TestCase):
-    def _coord(self, data: dict, host: str = "192.168.2.3") -> SimpleNamespace:
-        return SimpleNamespace(
-            data=data, entry=SimpleNamespace(data={CONF_HOST: host})
-        )
+    """The mesh role lives on the coordinator so it can be re-evaluated."""
+
+    def _coord(self, data: dict, host: str = "192.168.2.3") -> ZTEDataUpdateCoordinator:
+        coord = ZTEDataUpdateCoordinator.__new__(ZTEDataUpdateCoordinator)
+        coord.data = data
+        coord.entry = SimpleNamespace(data={CONF_HOST: host})
+        return coord
 
     def test_missing_topology_is_pending(self) -> None:
-        self.assertIsNone(_is_mesh_controller(self._coord({})))
+        self.assertIsNone(self._coord({}).mesh_role)
 
     def test_controller_is_true(self) -> None:
         coord = self._coord(
             {KEY_TOPOLOGY: {"controller": {"ip": "192.168.2.3"}, "agents": []}}
         )
-        self.assertTrue(_is_mesh_controller(coord))
+        self.assertTrue(coord.mesh_role)
 
     def test_slave_is_false(self) -> None:
         coord = self._coord(
-            {KEY_TOPOLOGY: {"controller": {"ip": "192.168.2.1"}, "agents": []}}
+            {KEY_TOPOLOGY: {"controller": {"ip": "192.168.2.1"}, "agents": []}},
+            host="192.168.2.5",
         )
-        self.assertFalse(_is_mesh_controller(coord))
+        self.assertFalse(coord.mesh_role)
 
     def test_standalone_without_controller_ip_is_true(self) -> None:
         coord = self._coord({KEY_TOPOLOGY: {"controller": {}, "agents": []}})
-        self.assertTrue(_is_mesh_controller(coord))
+        self.assertTrue(coord.mesh_role)
 
     def test_hostname_cannot_compare_defaults_to_true(self) -> None:
         coord = self._coord(
             {KEY_TOPOLOGY: {"controller": {"ip": "192.168.2.1"}, "agents": []}},
             host="router.local",
         )
-        self.assertTrue(_is_mesh_controller(coord))
+        self.assertTrue(coord.mesh_role)
+
+    def test_slow_every_property(self) -> None:
+        coord = ZTEDataUpdateCoordinator.__new__(ZTEDataUpdateCoordinator)
+        coord._slow_every = 6
+        self.assertEqual(coord.slow_every, 6)
 
 
 if __name__ == "__main__":

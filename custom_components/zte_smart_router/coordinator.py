@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 import time
 from datetime import timedelta
@@ -21,6 +22,7 @@ from .const import (
     DOMAIN,
     KEY_DEVICE,
     KEY_LAN_DEVICES,
+    KEY_TOPOLOGY,
 )
 from .zte_client import (
     ZTEAuthError,
@@ -76,6 +78,52 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def apply_lock(self) -> asyncio.Lock:
         """Serialise write operations that submit a whole config form."""
         return self._apply_lock
+
+    @property
+    def slow_every(self) -> int:
+        """Number of fast cycles between two slow (full) polls."""
+        return self._slow_every
+
+    @property
+    def mesh_role(self) -> bool | None:
+        """True when this entry's router is the mesh controller.
+
+        False for a mesh agent, None while no topology read has succeeded yet,
+        so callers can wait instead of guessing.
+
+        Single source of truth for the tracker platform, re-evaluated on every
+        access: a role guessed during a topology outage (provisional fallback)
+        is corrected here the moment a topology read lands.
+
+        In a mesh every node's LAN list contains the whole network, but only
+        the controller carries the user-set device names (DevName). HA
+        2026.12 forces scanner unique_id = MAC, so slave nodes building
+        trackers for the same MACs would steal registry ownership and
+        degrade the display names. Trackers are therefore built once, by
+        the controller only.
+
+        The topology endpoint only ever reports the controller's IP, so the
+        comparison is IP-only: when the entry was configured with a hostname
+        (or anything else that is not a literal IP) there is nothing reliable
+        to compare against and the node acts as a controller.
+        """
+        topo = (self.data or {}).get(KEY_TOPOLOGY) or {}
+        if "controller" not in topo:
+            return None
+        ctrl_ip = str((topo.get("controller") or {}).get("ip") or "").strip()
+        if not ctrl_ip:
+            # standalone router: no controller above this node
+            return True
+        host = str(self.entry.data[CONF_HOST]).strip()
+        try:
+            return ipaddress.ip_address(host) == ipaddress.ip_address(ctrl_ip)
+        except ValueError:
+            _LOGGER.debug(
+                "%s is not a literal IP; cannot compare with controller %s",
+                host,
+                ctrl_ip,
+            )
+            return True
 
     @property
     def device_name(self) -> str:

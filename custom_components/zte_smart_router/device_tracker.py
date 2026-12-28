@@ -1,7 +1,6 @@
 """Device tracker platform for ZTE Router (LAN devices)."""
 from __future__ import annotations
 
-import ipaddress
 import logging
 from typing import Any
 
@@ -11,73 +10,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import KEY_TOPOLOGY
 from .coordinator import ZTEConfigEntry, ZTEDataUpdateCoordinator
 from .entity import build_client_device_info
 
 _LOGGER = logging.getLogger(__name__)
-
-
-def _is_ip_address(value: str) -> bool:
-    try:
-        ipaddress.ip_address(value)
-    except ValueError:
-        return False
-    return True
-
-
-# How many coordinator updates to wait for topology before falling back to
-# the classic "track my own LAN" behavior. Topology is a slow-tier endpoint,
-# so a transient first-poll failure should not make a mesh slave steal the
-# controller's device_tracker entities.
-MAX_TOPOLOGY_CHECKS = 6
-
-
-def _is_mesh_controller(coordinator: ZTEDataUpdateCoordinator) -> bool | None:
-    """True when this entry's router is the mesh controller, False for a slave.
-
-    Returns None when topology has not been read yet, so the caller can wait
-    instead of guessing on the first poll.
-
-    In a mesh every node's LAN list contains the whole network, but only
-    the controller carries the user-set device names (DevName). HA 2026.12
-    forces scanner unique_id = MAC, so slave nodes building trackers for
-    the same MACs would steal registry ownership and degrade the display
-    names. Trackers are therefore built once, by the controller only.
-
-    The topology endpoint only ever reports the controller's IP, so the
-    comparison is IP-only: when the entry was configured with a hostname
-    (or anything else that is not a literal IP) there is nothing reliable
-    to compare against and the node builds its own trackers, instead of
-    silently producing none.
-    """
-    data = coordinator.data or {}
-    if KEY_TOPOLOGY not in data:
-        return None
-    topo = data.get(KEY_TOPOLOGY) or {}
-    if "controller" not in topo:
-        return None
-    ctrl_ip = str(((topo.get("controller") or {}).get("ip") or "")).strip()
-    if not ctrl_ip:
-        # standalone router: no controller above this node
-        return True
-    host = str(coordinator.entry.data[CONF_HOST]).strip()
-    if not _is_ip_address(host) or not _is_ip_address(ctrl_ip):
-        _LOGGER.debug(
-            "%s is not a literal IP; cannot compare with controller %s, "
-            "building device trackers",
-            host,
-            ctrl_ip,
-        )
-        return True
-    if ipaddress.ip_address(host) != ipaddress.ip_address(ctrl_ip):
-        _LOGGER.debug(
-            "%s is a mesh agent (controller is %s); skipping device trackers",
-            host,
-            ctrl_ip,
-        )
-        return False
-    return True
 
 
 async def async_setup_entry(
@@ -87,37 +23,65 @@ async def async_setup_entry(
 ) -> None:
     """Set up device trackers for all known LAN devices."""
     coordinator: ZTEDataUpdateCoordinator = entry.runtime_data
-    decision: bool | None = None
-    topology_checks = 0
+    # How many coordinator updates to tolerate a missing topology read before
+    # falling back to the classic "track my own LAN" behaviour. The slow tier
+    # (which carries topology) sits behind ~10 faster endpoints inside the
+    # poll budget, so one slow read can legitimately fail without the router
+    # being down; three full cycles is long enough to absorb that without
+    # leaving a standalone router without trackers forever. Even then the
+    # fallback is provisional: the moment a topology read reveals this entry
+    # is a mesh agent, everything built here is removed again — a slave node
+    # must never permanently own the controller's scanner entities.
+    max_unknown_updates = coordinator.slow_every * 3
+    unknown_updates = 0
     known_macs: set[str] = set()
+    built: list[ZTEDeviceTracker] = []
+
+    @callback
+    def _remove_built() -> None:
+        for entity in built:
+            hass.async_create_task(entity.async_remove())
+        built.clear()
+        known_macs.clear()
 
     @callback
     def async_update_trackers() -> None:
-        """Add trackers for newly seen devices once the mesh role is known."""
-        nonlocal decision, topology_checks
-        if decision is None:
-            role = _is_mesh_controller(coordinator)
-            if role is None:
-                topology_checks += 1
-                if topology_checks < MAX_TOPOLOGY_CHECKS:
-                    return
+        """Add (or revoke) trackers as the mesh role becomes known."""
+        nonlocal unknown_updates
+        role = coordinator.mesh_role
+        if role is False:
+            # this entry is a mesh agent: the controller owns the trackers.
+            # drop anything a provisional fallback built while topology was
+            # unreadable, so slave nodes never steal registry ownership of
+            # the controller's scanner entities.
+            if built:
                 _LOGGER.debug(
-                    "Topology unavailable after %s checks; falling back to "
-                    "building device trackers for this entry",
-                    topology_checks,
+                    "%s: removing fallback trackers: topology reports this "
+                    "entry is a mesh agent",
+                    entry.data[CONF_HOST],
                 )
-                decision = True
-            else:
-                decision = role
-            if not decision:
+                _remove_built()
+            return
+        if role is None:
+            unknown_updates += 1
+            if unknown_updates < max_unknown_updates:
                 return
+            _LOGGER.info(
+                "%s: topology unavailable after %s updates; building device "
+                "trackers provisionally (removed automatically if topology "
+                "later reports a mesh agent)",
+                entry.data[CONF_HOST],
+                unknown_updates,
+            )
         new_entities = []
         for device in coordinator.lan_devices:
             mac = device.get("mac")
             if not mac or mac in known_macs:
                 continue
             known_macs.add(mac)
-            new_entities.append(ZTEDeviceTracker(coordinator, device))
+            entity = ZTEDeviceTracker(coordinator, device)
+            built.append(entity)
+            new_entities.append(entity)
         if new_entities:
             async_add_entities(new_entities)
 
