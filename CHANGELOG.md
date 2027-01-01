@@ -5,7 +5,7 @@
 ## 2.0.11 — 2027-01-01
 
 ### 修复
-- **PPPoE 下 WAN MAC 不再显示 unknown**：WAN 状态接口 `MacAddr` 为空时（如 ZXSLC SR1001），用 IPv6 链路本地地址按 EUI-64 反推接口 MAC（SR1001 实测 `f8:73:1a:93:25:e2`）；接口已返回 MAC 时仍以接口值为准。
+- **PPPoE 下 WAN MAC 不再显示 unknown**：PPPoE 机型（如 ZXSLC SR1001）的 `MacAddr` 为空，但 WAN 状态接口仍返回 `WorkIFMac`（实测 `f8:73:1a:93:25:e2`），现在优先直接读取该字段；`MacAddr` 与 `WorkIFMac` 都为空时才用 IPv6 链路本地地址按 EUI-64 反推兜底。
 - **不支持 Wi-Fi 7 高级特性的机型不再创建 MU-MIMO 开关**：接口明确返回空（Wi-Fi 6 机型如 ZXHN E2631）时跳过该开关，并清理旧版本遗留的注册表实体，不再显示一个永远不可用的开关；接口读取失败（临时故障）时保留实体。
 
 ## 2.0.10 — 2026-12-28

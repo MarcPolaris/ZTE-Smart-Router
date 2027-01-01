@@ -600,7 +600,10 @@ class ZTERouterClient:
                         "dns1": instance.get("DNS1", ""),
                         "dns2": instance.get("DNS2", ""),
                         "dns3": instance.get("DNS3", ""),
-                        "mac_address": instance.get("MacAddr", ""),
+                        # PPPoE firmware (e.g. ZXSLC SR1001) leaves MacAddr
+                        # empty but still reports WorkIFMac; prefer whichever
+                        # MAC field the router actually filled in.
+                        "mac_address": instance.get("MacAddr") or instance.get("WorkIFMac") or "",
                         "wan_uptime_seconds": self._to_int(instance.get("UpTime")),
                     }
                 )
@@ -614,9 +617,9 @@ class ZTERouterClient:
                     "uptime_seconds": self._to_int(instance.get("UpTimeV6")),
                 }
         if not wan["wan1"].get("mac_address"):
-            # PPPoE on some firmware (e.g. ZXSLC SR1001) returns an empty
-            # MacAddr; fall back to the EUI-64 link-local address so the
-            # WAN MAC sensor matches the router's actual interface MAC.
+            # Last resort only: both MacAddr and WorkIFMac absent (older
+            # firmware). Derive from the EUI-64 link-local address so the
+            # WAN MAC sensor still matches the real interface MAC.
             derived = self._mac_from_ipv6_lla(wan["ipv6"].get("lla", ""))
             if derived:
                 wan["wan1"]["mac_address"] = derived

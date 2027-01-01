@@ -252,13 +252,29 @@ class WanMacTests(unittest.TestCase):
         self.assertEqual(zc.ZTERouterClient._mac_from_ipv6_lla("not-an-address"), "")
         self.assertEqual(zc.ZTERouterClient._mac_from_ipv6_lla(""), "")
 
-    def test_pppoe_empty_mac_falls_back_to_lla(self) -> None:
-        # SR1001 shape: PPPoE WAN, MacAddr empty, EUI-64 LLA present.
+    def test_pppoe_empty_mac_and_workifmac_falls_back_to_lla(self) -> None:
+        # Older firmware without WorkIFMac: EUI-64 LLA is the last resort.
         instances = [
             {
                 "IpMode": "Both",
                 "IPAddress": "36.32.178.188",
                 "MacAddr": "",
+                "WorkIFMac": "",
+                "LLA": "fe80::fa73:1aff:fe93:25e2",
+                "ConnStatus": "Connected",
+            }
+        ]
+        wan = self._wan_client(instances).get_wan_status()
+        self.assertEqual(wan["wan1"]["mac_address"], "f8:73:1a:93:25:e2")
+
+    def test_workifmac_used_when_macaddr_empty(self) -> None:
+        # SR1001 shape: PPPoE WAN, MacAddr empty, WorkIFMac filled in.
+        instances = [
+            {
+                "IpMode": "Both",
+                "IPAddress": "36.32.178.188",
+                "MacAddr": "",
+                "WorkIFMac": "f8:73:1a:93:25:e2",
                 "LLA": "fe80::fa73:1aff:fe93:25e2",
                 "ConnStatus": "Connected",
             }
