@@ -10,6 +10,7 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -159,15 +160,61 @@ MAIN_WIFI_OVERRIDES: dict[str, dict[str, Any]] = {
 }
 
 
+def _mumimo_unsupported(data: dict[str, Any]) -> bool:
+    """True when the router answered the Wi-Fi 7 endpoint without the feature.
+
+    Wi-Fi 6 models (e.g. ZXHN E2631) have no Wi-Fi 7 special-features page,
+    so the endpoint returns no array and the client stores ``None``. The
+    switch must not exist for them (an unavailable entity is just clutter).
+    A missing key means the endpoint could not be read this round (transient
+    failure), so keep the entity instead of deleting it.
+    """
+    return KEY_MUMIMO in data and data.get(KEY_MUMIMO) is None
+
+
+def supported_switch_descriptions(data: dict[str, Any]) -> list[ZTESwitchDescription]:
+    """Switch descriptions valid for this router's capabilities."""
+    if _mumimo_unsupported(data):
+        return [desc for desc in SWITCHES if desc.key != "mumimo"]
+    return list(SWITCHES)
+
+
+def _remove_unsupported_mumimo_entity(
+    hass: HomeAssistant, coordinator: ZTEDataUpdateCoordinator
+) -> None:
+    """Drop the leftover MU-MIMO registry entry on older installs.
+
+    Older versions created the switch unconditionally; once a Wi-Fi 6 router
+    is identified as unsupported the existing registry entry has to go, or
+    Home Assistant keeps restoring it as an unavailable entity.
+    """
+    data = coordinator.data or {}
+    device = data.get("device", {}) if isinstance(data.get("device"), dict) else {}
+    serial = device.get("serial_number") or coordinator.entry.data["host"]
+    unique_id = f"{serial}_mumimo"
+    registry = er.async_get(hass)
+    for entity in list(registry.entities.values()):
+        if (
+            entity.platform == "switch"
+            and entity.config_entry_id == coordinator.entry.entry_id
+            and entity.unique_id == unique_id
+        ):
+            registry.async_remove(entity.entity_id)
+            break
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ZTEConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
+    data = coordinator.data or {}
+    if _mumimo_unsupported(data):
+        _remove_unsupported_mumimo_entity(hass, coordinator)
     async_add_entities(
         [ZTEPauseSwitch(coordinator), ZTELedSwitch(coordinator), ZTEUpnpSwitch(coordinator)]
-        + [ZTESwitch(coordinator, desc) for desc in SWITCHES]
+        + [ZTESwitch(coordinator, desc) for desc in supported_switch_descriptions(data)]
     )
 
 

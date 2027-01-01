@@ -230,5 +230,55 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(parsed["instances"], [{"Foo": "a b"}])
 
 
+class WanMacTests(unittest.TestCase):
+    def _wan_client(self, instances: list[dict]) -> zc.ZTERouterClient:
+        def responder(method, url, data, kwargs):
+            if tag_of(url) == zc.TAG_WAN_INTERNET:
+                return ok_json({"IF_ERRORID": "0", "instances": instances})
+            return ok_json({"IF_ERRORID": "0", "instances": []})
+
+        client = make_client(responder)
+        client._logged_in = True
+        return client
+
+    def test_mac_from_eui64_lla(self) -> None:
+        self.assertEqual(
+            zc.ZTERouterClient._mac_from_ipv6_lla("fe80::fa73:1aff:fe93:25e2"),
+            "f8:73:1a:93:25:e2",
+        )
+
+    def test_mac_from_lla_rejects_non_eui64(self) -> None:
+        self.assertEqual(zc.ZTERouterClient._mac_from_ipv6_lla("fe80::1"), "")
+        self.assertEqual(zc.ZTERouterClient._mac_from_ipv6_lla("not-an-address"), "")
+        self.assertEqual(zc.ZTERouterClient._mac_from_ipv6_lla(""), "")
+
+    def test_pppoe_empty_mac_falls_back_to_lla(self) -> None:
+        # SR1001 shape: PPPoE WAN, MacAddr empty, EUI-64 LLA present.
+        instances = [
+            {
+                "IpMode": "Both",
+                "IPAddress": "36.32.178.188",
+                "MacAddr": "",
+                "LLA": "fe80::fa73:1aff:fe93:25e2",
+                "ConnStatus": "Connected",
+            }
+        ]
+        wan = self._wan_client(instances).get_wan_status()
+        self.assertEqual(wan["wan1"]["mac_address"], "f8:73:1a:93:25:e2")
+
+    def test_reported_mac_wins_over_lla(self) -> None:
+        instances = [
+            {
+                "IpMode": "Both",
+                "IPAddress": "192.168.2.3",
+                "MacAddr": "58:ed:99:a6:a0:32",
+                "LLA": "fe80::fa73:1aff:fe93:25e2",
+                "ConnStatus": "Connected",
+            }
+        ]
+        wan = self._wan_client(instances).get_wan_status()
+        self.assertEqual(wan["wan1"]["mac_address"], "58:ed:99:a6:a0:32")
+
+
 if __name__ == "__main__":
     unittest.main()

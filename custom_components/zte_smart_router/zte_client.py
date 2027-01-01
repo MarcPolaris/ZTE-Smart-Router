@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import ipaddress
 import json
 import logging
 import random
@@ -273,6 +274,31 @@ class ZTERouterClient:
 
     def _is_html(self, text: str) -> bool:
         return bool(re.match(r"\s*(<!DOCTYPE|<html)", text, re.I))
+
+    @staticmethod
+    def _mac_from_ipv6_lla(lla: str) -> str:
+        """Derive the interface MAC from an EUI-64 IPv6 link-local address.
+
+        Some PPPoE firmware leaves ``MacAddr`` empty in the WAN status
+        payload while still reporting the interface's EUI-64 LLA
+        (``fe80::xxxx``). EUI-64 flips the U/L bit of the first MAC octet and
+        inserts ``ff:fe`` in the middle, so reverse both to recover it.
+        """
+        candidate = (lla or "").strip()
+        if not candidate:
+            return ""
+        try:
+            addr = ipaddress.IPv6Address(candidate.split("/")[0])
+        except ValueError:
+            return ""
+        if not addr.is_link_local:
+            return ""
+        iid = addr.packed[8:]
+        # EUI-64 interface ID: 3 bytes OUI + ff:fe + 3 bytes NIC, U/L bit set
+        if len(iid) != 8 or iid[3:5] != b"\xff\xfe" or not (iid[0] & 0x02):
+            return ""
+        mac = bytes((iid[0] ^ 0x02, iid[1], iid[2], iid[5], iid[6], iid[7]))
+        return ":".join(f"{b:02x}" for b in mac)
 
     @staticmethod
     def _to_int(value: Any, default: int = 0) -> int:
@@ -587,6 +613,13 @@ class ZTERouterClient:
                     "ip_mode": instance.get("IpMode", ""),
                     "uptime_seconds": self._to_int(instance.get("UpTimeV6")),
                 }
+        if not wan["wan1"].get("mac_address"):
+            # PPPoE on some firmware (e.g. ZXSLC SR1001) returns an empty
+            # MacAddr; fall back to the EUI-64 link-local address so the
+            # WAN MAC sensor matches the router's actual interface MAC.
+            derived = self._mac_from_ipv6_lla(wan["ipv6"].get("lla", ""))
+            if derived:
+                wan["wan1"]["mac_address"] = derived
         return wan
 
     def get_dual_band_flags(self) -> tuple[bool, bool]:

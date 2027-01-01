@@ -12,10 +12,13 @@ ha_stubs.install()
 from homeassistant.const import CONF_HOST  # noqa: E402
 
 from custom_components.zte_smart_router.config_flow import _serial_matches  # noqa: E402
-from custom_components.zte_smart_router.const import KEY_TOPOLOGY  # noqa: E402
+from custom_components.zte_smart_router.const import KEY_MUMIMO, KEY_TOPOLOGY  # noqa: E402
 from custom_components.zte_smart_router.coordinator import (  # noqa: E402
     STALE_KEY_AFTER,
     ZTEDataUpdateCoordinator,
+)
+from custom_components.zte_smart_router.switch import (  # noqa: E402
+    supported_switch_descriptions,
 )
 
 
@@ -110,6 +113,25 @@ class MeshRoleTests(unittest.TestCase):
         coord = ZTEDataUpdateCoordinator.__new__(ZTEDataUpdateCoordinator)
         coord._slow_every = 6
         self.assertEqual(coord.slow_every, 6)
+
+
+class SwitchCapabilityTests(unittest.TestCase):
+    def test_mumimo_created_when_router_reports_feature(self) -> None:
+        data = {KEY_MUMIMO: {"mumimo": False}}
+        keys = [desc.key for desc in supported_switch_descriptions(data)]
+        self.assertIn("mumimo", keys)
+
+    def test_mumimo_skipped_when_endpoint_has_no_feature(self) -> None:
+        # Wi-Fi 6 router (e.g. ZXHN E2631): endpoint answered with no array.
+        keys = [desc.key for desc in supported_switch_descriptions({KEY_MUMIMO: None})]
+        self.assertNotIn("mumimo", keys)
+        self.assertIn("wifi_5g", keys)
+        self.assertEqual(len(keys), 11)
+
+    def test_mumimo_kept_when_endpoint_not_read(self) -> None:
+        # Key missing = transient read failure; do not drop the entity.
+        keys = [desc.key for desc in supported_switch_descriptions({})]
+        self.assertIn("mumimo", keys)
 
 
 if __name__ == "__main__":

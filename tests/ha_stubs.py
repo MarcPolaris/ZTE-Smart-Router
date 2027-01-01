@@ -7,6 +7,7 @@ runtime. They are test-only and never shipped with the integration.
 """
 from __future__ import annotations
 
+import dataclasses
 import sys
 import types
 from pathlib import Path
@@ -63,6 +64,13 @@ def install() -> None:
     class _OptionsFlow:
         pass
 
+    @dataclasses.dataclass(frozen=True)
+    class _EntityDescription:
+        key: str = ""
+        translation_key: str | None = None
+        icon: str | None = None
+        entity_category: object = None
+
     any_attr = _AnyAttr()
     _module("homeassistant", package=True)
     _module(
@@ -93,6 +101,7 @@ def install() -> None:
     )
     _module("homeassistant.data_entry_flow", FlowResult=object)
     _module("homeassistant.helpers", package=True)
+    _module("homeassistant.helpers.entity_registry", async_get=lambda hass: None)
     _module(
         "homeassistant.helpers.device_registry",
         DeviceInfo=dict,
@@ -111,20 +120,20 @@ def install() -> None:
     _module(
         "homeassistant.components.switch",
         SwitchEntity=object,
-        SwitchEntityDescription=object,
+        SwitchEntityDescription=_EntityDescription,
     )
     _module(
         "homeassistant.components.sensor",
         SensorDeviceClass=any_attr,
         SensorEntity=object,
-        SensorEntityDescription=object,
+        SensorEntityDescription=_EntityDescription,
         SensorStateClass=any_attr,
     )
     _module(
         "homeassistant.components.button",
         ButtonDeviceClass=any_attr,
         ButtonEntity=object,
-        ButtonEntityDescription=object,
+        ButtonEntityDescription=_EntityDescription,
     )
 
     vol = types.ModuleType("voluptuous")
