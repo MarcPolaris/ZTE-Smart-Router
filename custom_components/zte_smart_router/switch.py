@@ -172,6 +172,22 @@ def _mumimo_unsupported(data: dict[str, Any]) -> bool:
     return KEY_MUMIMO in data and data.get(KEY_MUMIMO) is None
 
 
+# Consecutive conclusive full polls without any MU-MIMO data before the
+# entity is dropped: tolerates transient read failures, still converges in
+# ~3 full cycles (~90s) on firmware where the endpoint never answers.
+MUMIMO_MISS_LIMIT = 3
+
+
+def _mumimo_should_be_dropped(data: dict[str, Any], miss_streak: int) -> bool:
+    """The MU-MIMO entity must go.
+
+    Either the router explicitly answered "unsupported" (endpoint returned
+    empty or an error code), or several complete full polls in a row never
+    produced MU-MIMO data at all -- firmware without the Wi-Fi 7 page.
+    """
+    return _mumimo_unsupported(data) or miss_streak >= MUMIMO_MISS_LIMIT
+
+
 def supported_switch_descriptions(data: dict[str, Any]) -> list[ZTESwitchDescription]:
     """Switch descriptions valid for this router's capabilities."""
     if _mumimo_unsupported(data):
@@ -217,8 +233,8 @@ async def async_setup_entry(
         # MU-MIMO support is decided by the router's own answer, which may
         # only arrive with the first full poll -- after this platform has
         # already set up. Drop the leftover entity as soon as the data
-        # confirms the endpoint is unsupported.
-        if _mumimo_unsupported(coordinator.data or {}):
+        # confirms the endpoint is unsupported (or conclusively absent).
+        if _mumimo_should_be_dropped(coordinator.data or {}, coordinator.mumimo_miss):
             _remove_unsupported_mumimo_entity(hass, coordinator)
 
     entry.async_on_unload(coordinator.async_add_listener(_cleanup_when_unsupported))

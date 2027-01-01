@@ -40,6 +40,21 @@ _LOGGER = logging.getLogger(__name__)
 STALE_KEY_AFTER: float = 90.0
 
 
+def _next_mumimo_miss(current: int, fresh: dict[str, Any]) -> int:
+    """Track consecutive full polls that conclusively lack MU-MIMO data.
+
+    ``mumimo`` missing while the very last reader (``fwver``) succeeded means
+    the endpoint itself could not be read on this firmware -- not a budget
+    abort, which stops before ``fwver`` too. Budget aborts (inconclusive)
+    keep the previous count.
+    """
+    if "mumimo" in fresh:
+        return 0
+    if "fwver" in fresh:
+        return current + 1
+    return current
+
+
 class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Poll the router and expose the aggregated state.
 
@@ -71,8 +86,16 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._key_ts: dict[str, float] = {}
         # set by async_request_full_refresh() after a switch write
         self._force_full = False
+        # consecutive full polls where every reader succeeded yet MU-MIMO
+        # data still never landed (firmware without the Wi-Fi 7 page)
+        self._mumimo_miss = 0
         full_interval = entry.options.get(CONF_FULL_INTERVAL, DEFAULT_FULL_INTERVAL)
         self._slow_every = max(1, round(full_interval / max(1, scan_interval)))
+
+    @property
+    def mumimo_miss(self) -> int:
+        """Consecutive conclusive full polls that produced no MU-MIMO data."""
+        return self._mumimo_miss
 
     @property
     def apply_lock(self) -> asyncio.Lock:
@@ -156,6 +179,8 @@ class ZTEDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._merge_fresh(data, fresh)
             self._prune_stale(data)
             self._rebuild_lan_index(data)
+            if full:
+                self._mumimo_miss = _next_mumimo_miss(self._mumimo_miss, fresh)
             return data
         except ZTECredentialsError as err:
             # Only a real username/password rejection should trigger reauth.

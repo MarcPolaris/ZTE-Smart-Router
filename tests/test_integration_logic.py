@@ -11,6 +11,8 @@ ha_stubs.install()
 
 from homeassistant.const import CONF_HOST  # noqa: E402
 
+from custom_components.zte_smart_router import coordinator as coordinator_mod  # noqa: E402
+from custom_components.zte_smart_router import switch as switch_mod  # noqa: E402
 from custom_components.zte_smart_router.config_flow import _serial_matches  # noqa: E402
 from custom_components.zte_smart_router.const import KEY_MUMIMO, KEY_TOPOLOGY  # noqa: E402
 from custom_components.zte_smart_router.coordinator import (  # noqa: E402
@@ -132,6 +134,21 @@ class SwitchCapabilityTests(unittest.TestCase):
         # Key missing = transient read failure; do not drop the entity.
         keys = [desc.key for desc in supported_switch_descriptions({})]
         self.assertIn("mumimo", keys)
+
+    def test_mumimo_miss_streak_counts_only_conclusive_polls(self) -> None:
+        next_miss = coordinator_mod._next_mumimo_miss
+        self.assertEqual(next_miss(0, {"fwver": {"v": "1"}}), 1)
+        self.assertEqual(next_miss(1, {"fwver": {"v": "1"}}), 2)
+        self.assertEqual(next_miss(2, {"fwver": {"v": "1"}, KEY_MUMIMO: {}}), 0)
+        # budget abort (no fwver either) is inconclusive: count unchanged
+        self.assertEqual(next_miss(1, {"wan": {}}), 1)
+
+    def test_mumimo_dropped_after_conclusive_miss_streak(self) -> None:
+        drop = switch_mod._mumimo_should_be_dropped
+        self.assertFalse(drop({}, 0))
+        self.assertFalse(drop({}, 2))
+        self.assertTrue(drop({}, 3))
+        self.assertTrue(drop({KEY_MUMIMO: None}, 0))
 
 
 if __name__ == "__main__":
