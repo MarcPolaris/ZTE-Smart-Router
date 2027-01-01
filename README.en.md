@@ -99,15 +99,17 @@ flowchart LR
 <a id="supported-models"></a>
 ## 📊 Supported models
 
-**✅ Verified** (firmware V1.0.0.4B8.8000, both Mesh master and slave)
+**✅ Verified** (roles marked below are tested; unmarked roles are untested)
 
 | Model | Hardware model | Mesh slave | Mesh master |
 | :-- | :-- | :--: | :--: |
 | 问天 BE6800 Pro+ | ZXSLC SR7310 | ✅ | ✅ |
 | 晴天 BE5100 Pro+ | ZXSLC SR7115 | ✅ | ✅ |
 | 巡天 BE5100 Pro+ | ZXSLC SR7110 | ✅ | ✅ |
+| 星云晴天 3000M | ZXSLC SR1001 | n/a | ✅ |
+| 巡天 AX3000 | ZXHN E2631 | ✅ | n/a |
 
-**🧪 Expected to work, unverified**: 问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 巡天 AX3000 · 晴天 AX3000
+**🧪 Expected to work, unverified**: 问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 晴天 AX3000
 
 > Rule of thumb: any router whose admin page is Vue-based and whose API looks like `?_type=vueData|hiddenData|vuejsonData&_tag=...` should work (most Wi-Fi 6 / Wi-Fi 7 models from 2022 onward). Some features degrade gracefully — for example the MU-MIMO switch is created only when the router exposes the Wi-Fi 7 special-features endpoint. **Tested a model? Please [open an issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) with the model name so the table can grow.**
 

@@ -99,15 +99,17 @@ flowchart LR
 <a id="适用范围与支持机型"></a>
 ## 📊 支持机型
 
-**✅ 已实测**（固件 V1.0.0.4B8.8000，Mesh 主机与从机均通过）
+**✅ 已实测**（实测角色见下表，未标注的角色暂未验证）
 
 | 机型 | 型号 | Mesh 从机 | Mesh 主机 |
 | :-- | :-- | :--: | :--: |
 | 问天 BE6800 Pro+ | ZXSLC SR7310 | ✅ | ✅ |
 | 晴天 BE5100 Pro+ | ZXSLC SR7115 | ✅ | ✅ |
 | 巡天 BE5100 Pro+ | ZXSLC SR7110 | ✅ | ✅ |
+| 星云晴天 3000M | ZXSLC SR1001 | 未测 | ✅ |
+| 巡天 AX3000 | ZXHN E2631 | ✅ | 未测 |
 
-**🧪 理论支持，待验证**：问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 巡天 AX3000 · 晴天 AX3000
+**🧪 理论支持，待验证**：问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 晴天 AX3000
 
 > 判断标准：管理页面是 Vue 架构、接口形如 `?_type=vueData|hiddenData|vuejsonData&_tag=...`，基本都能用（2022 年后的 Wi-Fi 6 / Wi-Fi 7 机型大多如此）。部分功能会按机型自动降级，例如 MU-MIMO 开关只在路由器提供 Wi-Fi 7 高级特性接口时才创建。**测过能用欢迎[提 issue](https://github.com/MarcPolaris/ZTE-Smart-Router/issues) 告诉我型号，我把表补上。**
 
