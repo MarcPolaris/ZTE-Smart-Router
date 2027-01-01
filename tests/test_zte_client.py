@@ -198,6 +198,23 @@ class PollBudgetTests(unittest.TestCase):
         # Aborts at login or the first reader; no cascade of 20 failing readers.
         self.assertLessEqual(data_calls["n"], 1)
 
+    def test_mumimo_rejected_by_firmware_records_none(self) -> None:
+        # Wi-Fi 6 firmware (e.g. ZXHN E2631) answers the Wi-Fi 7 endpoint
+        # with an error code, not an empty array; poll_all must still record
+        # None so the switch platform can drop the unavailable entity.
+        def responder(method, url, data, kwargs):
+            tag = tag_of(url)
+            if tag == zc.TAG_LOGIN_TOKEN:
+                return ok_json({"logintoken": "lt", "_sessionToken": "st"})
+            if tag == zc.TAG_LOGIN_ENTRY:
+                return ok_json({"login_need_refresh": True, "sess_token": "sess1"})
+            if tag == zc.TAG_WIFI7_SPECIAL:
+                return ok_json({"IF_ERRORID": "-8001", "IF_ERRORSTR": "no such page"})
+            return ok_json({"IF_ERRORID": "0", "instances": []})
+
+        state = make_client(responder).poll_all()
+        self.assertIsNone(state["mumimo"])
+
     def test_fast_poll_tolerates_one_bad_endpoint(self) -> None:
         def responder(method, url, data, kwargs):
             tag = tag_of(url)

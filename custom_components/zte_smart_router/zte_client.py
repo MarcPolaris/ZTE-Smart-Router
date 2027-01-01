@@ -1248,7 +1248,15 @@ class ZTERouterClient:
                     state["mumimo"] = self.get_mumimo_status()
                 except ZTEPollBudgetExhausted as err:
                     _LOGGER.debug("Full poll budget exhausted before MU-MIMO: %s", err)
-                except (ZTEConnectionError, ZTECommandError, ValueError, TypeError) as err:
+                except ZTECommandError as err:
+                    # Firmware rejected the endpoint outright (Wi-Fi 6 models
+                    # without the Wi-Fi 7 page): record None so the switch
+                    # platform drops the entity instead of leaving a
+                    # permanently unavailable switch behind.
+                    _LOGGER.debug("MU-MIMO endpoint rejected by firmware: %s", err)
+                    state["mumimo"] = None
+                except (ZTEConnectionError, ValueError, TypeError) as err:
+                    # Transient failure: leave the key out, keep the entity.
                     _LOGGER.debug("MU-MIMO endpoint unavailable: %s", err)
         return state
 
