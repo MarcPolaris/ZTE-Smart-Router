@@ -106,7 +106,7 @@ flowchart LR
 | 问天 BE6800 Pro+ | ZXSLC SR7310 | ✅ | ✅ |
 | 晴天 BE5100 Pro+ | ZXSLC SR7115 | ✅ | ✅ |
 | 巡天 BE5100 Pro+ | ZXSLC SR7110 | ✅ | ✅ |
-| 星云晴天 3000M | ZXSLC SR1001 | n/a | ✅ |
+| 中兴 · 星云 | ZXSLC SR1001 | n/a | ✅ |
 | 巡天 AX3000 | ZXHN E2631 | ✅ | n/a |
 
 **🧪 Expected to work, unverified**: 问天 BE7200 MAX · 问天 BE7200 Pro+ · 晴天 BE5100 · 巡天 BE5100 · 巡天 BE3600 Pro · 巡天 BE3600 Pro 青云版 · AX5400 Pro+ · 巡天 AX3000 Pro+ · 晴天 AX3000
