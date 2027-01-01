@@ -212,6 +212,17 @@ async def async_setup_entry(
     data = coordinator.data or {}
     if _mumimo_unsupported(data):
         _remove_unsupported_mumimo_entity(hass, coordinator)
+
+    def _cleanup_when_unsupported() -> None:
+        # MU-MIMO support is decided by the router's own answer, which may
+        # only arrive with the first full poll -- after this platform has
+        # already set up. Drop the leftover entity as soon as the data
+        # confirms the endpoint is unsupported.
+        if _mumimo_unsupported(coordinator.data or {}):
+            _remove_unsupported_mumimo_entity(hass, coordinator)
+
+    entry.async_on_unload(coordinator.async_add_listener(_cleanup_when_unsupported))
+
     async_add_entities(
         [ZTEPauseSwitch(coordinator), ZTELedSwitch(coordinator), ZTEUpnpSwitch(coordinator)]
         + [ZTESwitch(coordinator, desc) for desc in supported_switch_descriptions(data)]
