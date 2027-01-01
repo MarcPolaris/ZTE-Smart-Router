@@ -260,8 +260,8 @@ class WanMacTests(unittest.TestCase):
 
     def test_mac_from_eui64_lla(self) -> None:
         self.assertEqual(
-            zc.ZTERouterClient._mac_from_ipv6_lla("fe80::fa73:1aff:fe93:25e2"),
-            "f8:73:1a:93:25:e2",
+            zc.ZTERouterClient._mac_from_ipv6_lla("fe80::211:22ff:fe33:4455"),
+            "00:11:22:33:44:55",
         )
 
     def test_mac_from_lla_rejects_non_eui64(self) -> None:
@@ -274,43 +274,43 @@ class WanMacTests(unittest.TestCase):
         instances = [
             {
                 "IpMode": "Both",
-                "IPAddress": "36.32.178.188",
+                "IPAddress": "203.0.113.10",
                 "MacAddr": "",
                 "WorkIFMac": "",
-                "LLA": "fe80::fa73:1aff:fe93:25e2",
+                "LLA": "fe80::211:22ff:fe33:4455",
                 "ConnStatus": "Connected",
             }
         ]
         wan = self._wan_client(instances).get_wan_status()
-        self.assertEqual(wan["wan1"]["mac_address"], "f8:73:1a:93:25:e2")
+        self.assertEqual(wan["wan1"]["mac_address"], "00:11:22:33:44:55")
 
     def test_workifmac_used_when_macaddr_empty(self) -> None:
         # SR1001 shape: PPPoE WAN, MacAddr empty, WorkIFMac filled in.
         instances = [
             {
                 "IpMode": "Both",
-                "IPAddress": "36.32.178.188",
+                "IPAddress": "203.0.113.10",
                 "MacAddr": "",
-                "WorkIFMac": "f8:73:1a:93:25:e2",
-                "LLA": "fe80::fa73:1aff:fe93:25e2",
+                "WorkIFMac": "00:11:22:33:44:55",
+                "LLA": "fe80::211:22ff:fe33:4455",
                 "ConnStatus": "Connected",
             }
         ]
         wan = self._wan_client(instances).get_wan_status()
-        self.assertEqual(wan["wan1"]["mac_address"], "f8:73:1a:93:25:e2")
+        self.assertEqual(wan["wan1"]["mac_address"], "00:11:22:33:44:55")
 
     def test_reported_mac_wins_over_lla(self) -> None:
         instances = [
             {
                 "IpMode": "Both",
-                "IPAddress": "192.168.2.3",
-                "MacAddr": "58:ed:99:a6:a0:32",
-                "LLA": "fe80::fa73:1aff:fe93:25e2",
+                "IPAddress": "192.168.1.2",
+                "MacAddr": "00:aa:bb:cc:dd:ee",
+                "LLA": "fe80::211:22ff:fe33:4455",
                 "ConnStatus": "Connected",
             }
         ]
         wan = self._wan_client(instances).get_wan_status()
-        self.assertEqual(wan["wan1"]["mac_address"], "58:ed:99:a6:a0:32")
+        self.assertEqual(wan["wan1"]["mac_address"], "00:aa:bb:cc:dd:ee")
 
 
 if __name__ == "__main__":
