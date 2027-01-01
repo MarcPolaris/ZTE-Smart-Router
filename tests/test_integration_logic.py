@@ -150,6 +150,45 @@ class SwitchCapabilityTests(unittest.TestCase):
         self.assertTrue(drop({}, 3))
         self.assertTrue(drop({KEY_MUMIMO: None}, 0))
 
+    def test_mumimo_registry_cleanup_selects_switch_by_entity_id(self) -> None:
+        # HA stores the integration domain ("zte_smart_router") in
+        # entity.platform, not "switch"; cleanup must not filter on platform.
+        removed: list[str] = []
+        registry = SimpleNamespace(
+            entities={
+                "sensor.keep": SimpleNamespace(
+                    entity_id="sensor.keep",
+                    platform="zte_smart_router",
+                    config_entry_id="entry1",
+                    unique_id="SN1_mumimo",
+                ),
+                "switch.zxhn_e2631_mumimo": SimpleNamespace(
+                    entity_id="switch.zxhn_e2631_mumimo",
+                    platform="zte_smart_router",
+                    config_entry_id="entry1",
+                    unique_id="SN1_mumimo",
+                ),
+                "switch.other_entry": SimpleNamespace(
+                    entity_id="switch.other_entry",
+                    platform="zte_smart_router",
+                    config_entry_id="entry2",
+                    unique_id="SN1_mumimo",
+                ),
+            },
+            async_remove=removed.append,
+        )
+        coord = SimpleNamespace(
+            data={"device": {"serial_number": "SN1"}},
+            entry=SimpleNamespace(entry_id="entry1", data={CONF_HOST: "192.168.5.2"}),
+        )
+        original = switch_mod.er.async_get
+        switch_mod.er.async_get = lambda _hass: registry
+        try:
+            switch_mod._remove_unsupported_mumimo_entity(None, coord)
+        finally:
+            switch_mod.er.async_get = original
+        self.assertEqual(removed, ["switch.zxhn_e2631_mumimo"])
+
 
 if __name__ == "__main__":
     unittest.main()

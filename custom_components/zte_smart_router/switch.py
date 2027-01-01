@@ -210,8 +210,10 @@ def _remove_unsupported_mumimo_entity(
     unique_id = f"{serial}_mumimo"
     registry = er.async_get(hass)
     for entity in list(registry.entities.values()):
+        # entity.platform holds the *integration* domain ("zte_smart_router"),
+        # not the entity domain, so select the switch by its entity_id.
         if (
-            entity.platform == "switch"
+            entity.entity_id.startswith("switch.")
             and entity.config_entry_id == coordinator.entry.entry_id
             and entity.unique_id == unique_id
         ):
